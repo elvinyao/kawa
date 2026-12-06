@@ -89,11 +89,10 @@ struct ShortcutsSettingsView: View {
     .accessibilityElement(children: .contain)
   }
 
-  /// "⌃⌥1, ⌃⌥2 …"
+  /// "⌃⌥1, ⌃⌥2"
   private var suggestionExample: String {
     let shortcuts = SuggestedShortcuts.make(for: store.sources.prefix(2).map(\.id))
-    let examples = store.sources.prefix(2).compactMap { shortcuts[$0.id]?.description }
-    return examples.joined(separator: ", ") + " …"
+    return store.sources.prefix(2).compactMap { shortcuts[$0.id]?.description }.joined(separator: ", ")
   }
 
   // MARK: List

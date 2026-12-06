@@ -56,9 +56,6 @@ jobs:
       - name: Capture screenshots
         continue-on-error: true
         run: |
-          # Where keyboard layout icons live (diagnostics).
-          ls "/System/Library/Keyboard Layouts/AppleKeyboardLayouts.bundle/Contents/Resources" | head -n 40 || true
-          defaults read com.apple.HIToolbox AppleEnabledInputSources || true
           APP="$PWD/build/Build/Products/Release/Kawa.app"
           mkdir -p screenshots
 
