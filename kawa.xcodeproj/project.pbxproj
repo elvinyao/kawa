@@ -261,13 +261,13 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Kawa;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2015-2026 utatti and project contributors. Released under the MIT License.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2015-2017 Hyunje Jun (utatti), © 2026 elvinyao and contributors. Released under the MIT License.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 2.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = net.noraesae.Kawa;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.elvinyao.kawa;
 				PRODUCT_NAME = Kawa;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -289,13 +289,13 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Kawa;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2015-2026 utatti and project contributors. Released under the MIT License.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2015-2017 Hyunje Jun (utatti), © 2026 elvinyao and contributors. Released under the MIT License.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 2.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = net.noraesae.Kawa;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.elvinyao.kawa;
 				PRODUCT_NAME = Kawa;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;

@@ -9,8 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var sourcesSubscription: AnyCancellable?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
-    Preferences.migrateLegacyPreferences()
-    LegacyShortcutMigration.migrateIfNeeded()
+    Migration.migrateIfNeeded()
 
     NSApp.mainMenu = MainMenu.make(settingsTarget: self)
 
@@ -34,6 +33,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     if Preferences.consumeFirstLaunch() {
       settingsWindow.show(.shortcuts)
     }
+
+    LegacyAppCheck.offerToQuitIfRunning()
   }
 
   /// Launching Kawa again while it is already running (from Finder, Spotlight,

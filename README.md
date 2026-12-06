@@ -1,27 +1,24 @@
 ![logo](resource/png/logo.png)
 
-# Kawa [![GitHub license](https://img.shields.io/badge/license-MIT-lightgrey.svg)](https://raw.githubusercontent.com/utatti/kawa/master/LICENSE) [![GitHub release](https://img.shields.io/github/release/utatti/kawa.svg)](https://github.com/utatti/kawa/releases)
+# Kawa [![Build](https://github.com/elvinyao/kawa/actions/workflows/build.yml/badge.svg)](https://github.com/elvinyao/kawa/actions/workflows/build.yml) [![License](https://img.shields.io/badge/license-MIT-lightgrey.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/elvinyao/kawa)](https://github.com/elvinyao/kawa/releases)
 
 A macOS input source switcher with user-defined shortcuts.
 
-## Demo
-
-[![demo](https://cloud.githubusercontent.com/assets/1013641/9109734/d73505e4-3c72-11e5-9c71-49cdf4a484da.gif)](http://vimeo.com/135542587)
+This is an independently maintained continuation of
+[utatti/kawa](https://github.com/utatti/kawa), rebuilt for current versions of
+macOS.
 
 ## Install
 
-### Using [Homebrew](https://brew.sh/)
+Download `Kawa.zip` from [Releases](https://github.com/elvinyao/kawa/releases),
+unzip it and move `Kawa.app` to `Applications`.
 
-```shell
-brew update
-brew install --cask kawa
-```
+### Upgrading from Kawa 1.x
 
-### Manually
-
-The prebuilt binaries can be found in [Releases](https://github.com/utatti/kawa/releases).
-
-Unzip `Kawa.zip` and move `Kawa.app` to `Applications`.
+Kawa 2 is a separate app (its bundle ID is `io.github.elvinyao.kawa`). On first
+launch it imports your shortcuts and settings from Kawa 1.x without changing
+them, and offers to quit the old version if it is still running. You can then
+delete the old `Kawa.app`.
 
 ## Features
 

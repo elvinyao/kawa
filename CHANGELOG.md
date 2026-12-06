@@ -1,5 +1,8 @@
 ## 2.0.0 (Unreleased)
 
+* New bundle ID `io.github.elvinyao.kawa`: Kawa is now maintained at
+  elvinyao/kawa. Shortcuts and settings are imported from Kawa 1.x on first
+  launch, and you are offered to quit the old version if it is running
 * Require macOS 13 or later
 * Shortcuts now work from launch; before, they were only bound once the
   settings window had been opened
@@ -15,8 +18,7 @@
 * Add launch at login
 * Refresh the input source list when sources are added or removed in System Settings
 * Prevent assigning the same shortcut to two input sources
-* Replace Carthage and MASShortcut with Swift Package Manager and KeyboardShortcuts;
-  existing shortcuts are migrated automatically
+* Replace Carthage and MASShortcut with Swift Package Manager and KeyboardShortcuts
 
 ## 1.1.0 (10 Nov 2017)
 
