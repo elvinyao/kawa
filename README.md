@@ -1,55 +1,95 @@
-![logo](resource/png/logo.png)
+<img src="resource/png/logo.png" width="128" height="128" alt="Kawa icon">
 
-# Kawa [![GitHub license](https://img.shields.io/badge/license-MIT-lightgrey.svg)](https://raw.githubusercontent.com/utatti/kawa/master/LICENSE) [![GitHub release](https://img.shields.io/github/release/utatti/kawa.svg)](https://github.com/utatti/kawa/releases)
+# Kawa [![Build](https://github.com/elvinyao/kawa/actions/workflows/build.yml/badge.svg)](https://github.com/elvinyao/kawa/actions/workflows/build.yml) [![License](https://img.shields.io/badge/license-MIT-lightgrey.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/elvinyao/kawa)](https://github.com/elvinyao/kawa/releases)
 
 A macOS input source switcher with user-defined shortcuts.
 
-## Demo
-
-[![demo](https://cloud.githubusercontent.com/assets/1013641/9109734/d73505e4-3c72-11e5-9c71-49cdf4a484da.gif)](http://vimeo.com/135542587)
+This is an independently maintained continuation of
+[utatti/kawa](https://github.com/utatti/kawa), rebuilt for current versions of
+macOS.
 
 ## Install
 
-### Using [Homebrew](https://brew.sh/)
+Download `Kawa.zip` from [Releases](https://github.com/elvinyao/kawa/releases),
+unzip it and move `Kawa.app` to `Applications`.
 
-```shell
-brew update
-brew install --cask kawa
-```
+### Upgrading from Kawa 1.x
 
-### Manually
+Kawa 2 is a separate app (its bundle ID is `io.github.elvinyao.kawa`). On first
+launch it imports your shortcuts and settings from Kawa 1.x without changing
+them, and offers to quit the old version if it is still running. You can then
+delete the old `Kawa.app`.
 
-The prebuilt binaries can be found in [Releases](https://github.com/utatti/kawa/releases).
+## Features
 
-Unzip `Kawa.zip` and move `Kawa.app` to `Applications`.
+**Switch the way you like**
 
-## Caveats
+* A global shortcut for each input source, switching to it directly
+* Tap a modifier key on its own, e.g. left ⌘ for English and right ⌘ for
+  Japanese (see below)
+* One shortcut or modifier key to cycle through the input sources you choose
+* Automatic switching per app, e.g. English in Terminal and Chinese in WeChat
+* The menu bar menu, listing your input sources and their shortcuts
 
-### CJKV input sources
+**Stay oriented**
 
-There is a known bug in the macOS's Carbon library that switching keyboard
-layouts using `TISSelectInputSource` doesn't work well with complex input
-sources like [CJKV](https://en.wikipedia.org/wiki/CJK_characters).
+* The menu bar item shows the Kawa icon, or the current input source's icon
+  or name
+* A small on-screen indicator shows the input source you switched to
+* VoiceOver announces the new input source
+
+**Works reliably**
+
+* Chinese, Japanese, Korean and Vietnamese input methods take effect right
+  away (see below)
+* Quick start with suggested shortcuts, launch at login, a switch to pause
+  everything
+
+Available in English, 简体中文, 繁體中文, 日本語, 한국어, Deutsch, Français,
+Español, Italiano, Português (Brasil) and Русский.
+
+Requires macOS 13 Ventura or later.
+
+## Modifier keys and Accessibility access
+
+To tell a tap of ⌘ from a shortcut such as ⌘C, Kawa has to see key presses,
+which macOS only allows with Accessibility access (System Settings › Privacy &
+Security › Accessibility). Kawa asks for it only when you use the Modifier
+Keys tab, and never stores or sends key presses.
+
+If modifier keys stop working after updating Kawa, remove Kawa from that list
+and add it again: macOS ties the permission to the exact app build.
+
+## Chinese, Japanese, Korean and Vietnamese input methods
+
+macOS has a long-standing bug: when an app selects a CJKV input method with
+`TISSelectInputSource`, the menu bar shows the new input method but the focused
+text field keeps using the previous one until the focus changes.
+
+Kawa works around this by moving focus to an invisible window and straight
+back. You can turn this off in Settings if it causes problems.
 
 ## Development
 
-We use [Carthage](https://github.com/Carthage/Carthage) as a dependency manager.
-You can find the latest releases of Carthage [here](https://github.com/Carthage/Carthage/releases),
-or just install it with [Homebrew](http://brew.sh).
+Requirements: Xcode 26 or later.
 
 ```bash
-$ brew update
-$ brew install carthage
+$ git clone https://github.com/elvinyao/kawa.git
+$ open kawa/kawa.xcodeproj
 ```
 
-To clone the Git repository of Kawa and install dependencies:
+Dependencies are managed with Swift Package Manager and resolved by Xcode
+automatically. The only dependency is
+[KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts).
+
+Run the unit tests with ⌘U in Xcode, or:
 
 ```bash
-$ git clone git@github.com:utatti/kawa.git
-$ carthage bootstrap
+$ xcodebuild -project kawa.xcodeproj -scheme kawa -destination 'platform=macOS' test
 ```
 
-After dependency installation, open the project with Xcode.
+Source files live in `kawa/`. The Xcode project syncs with that folder, so new
+files are picked up without editing the project.
 
 ## License
 

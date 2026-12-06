@@ -1,0 +1,147 @@
+name: Build
+
+on:
+  push:
+    branches: [master, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build
+        run: |
+          xcodebuild \
+            -project kawa.xcodeproj \
+            -scheme kawa \
+            -configuration Release \
+            -destination 'generic/platform=macOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Test
+        run: |
+          status=0
+          xcodebuild \
+            -project kawa.xcodeproj \
+            -scheme kawa \
+            -configuration Debug \
+            -destination 'platform=macOS' \
+            -derivedDataPath build-test \
+            CODE_SIGN_IDENTITY=- \
+            test > test.log 2>&1 || status=$?
+          grep -E 'Test |Suite |error:|\*\* TEST' test.log || true
+          if [ "$status" -ne 0 ]; then tail -n 150 test.log; fi
+          exit "$status"
+
+      - name: Package
+        run: |
+          cd build/Build/Products/Release
+          ditto -c -k --keepParent Kawa.app Kawa.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kawa
+          path: build/Build/Products/Release/Kawa.zip
+
+      # Launch the app and capture its settings window, so UI changes can be
+      # reviewed without a local build. Best effort: never fails the build.
+      - name: Capture screenshots
+        continue-on-error: true
+        run: |
+          APP="$PWD/build/Build/Products/Release/Kawa.app"
+          mkdir -p screenshots
+
+          # Finds Kawa's settings window so only that window is captured.
+          cat > /tmp/kawa-window.swift <<'SWIFT'
+          import CoreGraphics
+          let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+          if let window = windows.first(where: {
+            $0[kCGWindowOwnerName as String] as? String == "Kawa" && $0[kCGWindowLayer as String] as? Int == 0
+          }), let number = window[kCGWindowNumber as String] as? Int {
+            print(number)
+          }
+          SWIFT
+          swiftc -O -o /tmp/kawa-window /tmp/kawa-window.swift
+
+          # shoot NAME TAB [extra launch arguments…]
+          shoot() {
+            local name=$1 tab=$2; shift 2
+            pkill -x Kawa || true
+            sleep 1
+            open -n "$APP" --args -has-launched-before YES -last-settings-tab "$tab" "$@"
+            sleep 3
+            open "$APP"   # reopen → shows the settings window
+            sleep 3
+            local id
+            id=$(/tmp/kawa-window || true)
+            if [ -n "$id" ]; then
+              screencapture -x -l"$id" "screenshots/$name.png"
+            else
+              screencapture -x "screenshots/$name.png"
+            fi
+          }
+
+          shoot shortcuts-light shortcuts
+          shoot modifier-keys-light modifier-keys -modifier-key-actions '{"right-command" = "com.apple.keylayout.US";}'
+          shoot apps-light apps -app-rules '<5b7b2262756e646c654944223a22636f6d2e6170706c652e5465726d696e616c222c22736f757263654944223a22636f6d2e6170706c652e6b65796c61796f75742e5553227d2c7b2262756e646c654944223a22636f6d2e6170706c652e536166617269222c22736f757263654944223a22636f6d2e6170706c652e6b65796c61796f75742e5553227d2c7b2262756e646c654944223a22636f6d2e6578616d706c652e4d697373696e67222c22736f757263654944223a22636f6d2e6578616d706c652e676f6e65227d5d>'
+          shoot apps-empty apps
+          shoot general-light general
+          shoot about-light about
+          if osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true'; then
+            shoot shortcuts-dark shortcuts
+            shoot modifier-keys-dark modifier-keys
+            shoot apps-dark apps -app-rules '<5b7b2262756e646c654944223a22636f6d2e6170706c652e5465726d696e616c222c22736f757263654944223a22636f6d2e6170706c652e6b65796c61796f75742e5553227d2c7b2262756e646c654944223a22636f6d2e6170706c652e536166617269222c22736f757263654944223a22636f6d2e6170706c652e6b65796c61796f75742e5553227d2c7b2262756e646c654944223a22636f6d2e6578616d706c652e4d697373696e67222c22736f757263654944223a22636f6d2e6578616d706c652e676f6e65227d5d>'
+            shoot general-dark general
+            shoot about-dark about
+            osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to false' || true
+          fi
+          # The General tab has the longest texts; check it in every language.
+          for lang in de es fr it ja ko pt-BR ru zh-Hans zh-Hant; do
+            shoot "general-$lang" general -AppleLanguages "($lang)"
+          done
+          shoot shortcuts-de shortcuts -AppleLanguages '(de)'
+          shoot modifier-keys-de modifier-keys -AppleLanguages '(de)'
+          shoot modifier-keys-ja modifier-keys -AppleLanguages '(ja)'
+          shoot apps-zh-Hans apps -AppleLanguages '(zh-Hans)'
+          shoot shortcuts-ja shortcuts -AppleLanguages '(ja)'
+          shoot shortcuts-ru shortcuts -AppleLanguages '(ru)'
+          shoot shortcuts-fr shortcuts -AppleLanguages '(fr)'
+          shoot about-fr about -AppleLanguages '(fr)'
+          shoot about-ru about -AppleLanguages '(ru)'
+          shoot apps-es apps -AppleLanguages '(es)'
+
+          # The right end of the menu bar, once per display style.
+          width=$(osascript -e 'tell application "Finder" to get item 3 of (get bounds of window of desktop)' || echo 1440)
+          for style in app-icon source-icon source-name; do
+            pkill -x Kawa || true
+            sleep 1
+            open -n "$APP" --args -has-launched-before YES -menu-bar-style "$style"
+            sleep 3
+            screencapture -x -R"$((width - 420)),0,420,24" "screenshots/menubar-$style.png"
+          done
+          pkill -x Kawa || true
+
+          # Also print the screenshots into the log (base64), for reviewers
+          # that can read logs but not download artifacts.
+          for f in screenshots/*.png; do
+            echo "::group::$f"
+            echo "BEGIN-SHOT $(basename "$f")"
+            base64 -b 120 -i "$f"
+            echo "END-SHOT"
+            echo "::endgroup::"
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Screenshots
+          path: screenshots
+          if-no-files-found: ignore
