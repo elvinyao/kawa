@@ -65,7 +65,7 @@ struct ShortcutsSettingsView: View {
 
   /// Shown while no shortcut is set, so a new user can start in one click.
   private var quickStart: some View {
-    HStack(alignment: .center, spacing: 12) {
+    HStack(alignment: .top, spacing: 12) {
       Image(systemName: "sparkles")
         .font(.system(size: 20))
         .foregroundStyle(Color.accentColor)
@@ -73,14 +73,17 @@ struct ShortcutsSettingsView: View {
       VStack(alignment: .leading, spacing: 3) {
         Text("Give each input source a shortcut")
           .font(.system(size: 13, weight: .medium))
-        HintText("Click a field and press keys, or start with \(suggestionExample). You can change them any time.")
+          .fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .bottom, spacing: 12) {
+          HintText("Click a field and press keys, or start with \(suggestionExample). You can change them any time.")
+          Spacer(minLength: 0)
+          Button("Use Suggested") {
+            SuggestedShortcuts.apply(to: store.sources)
+          }
+          .keyboardShortcut(.defaultAction)
+          .fixedSize()
+        }
       }
-      Spacer(minLength: 8)
-      Button("Use Suggested") {
-        SuggestedShortcuts.apply(to: store.sources)
-      }
-      .keyboardShortcut(.defaultAction)
-      .fixedSize()
     }
     .padding(12)
     .background(

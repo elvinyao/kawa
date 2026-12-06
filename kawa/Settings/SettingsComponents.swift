@@ -14,6 +14,7 @@ struct SettingsPage<Content: View>: View {
     .padding(.horizontal, 30)
     .padding(.top, 22)
     .padding(.bottom, 26)
+    .frame(minWidth: SettingsTab.minimumWindowWidth)
     .fixedSize(horizontal: false, vertical: true)
   }
 }
