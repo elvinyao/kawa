@@ -25,6 +25,8 @@ delete the old `Kawa.app`.
 * A global shortcut for each input source, switching to it directly
 * Or tap a modifier key on its own, e.g. left ⌘ for English and right ⌘ for
   Japanese (needs Accessibility access)
+* One shortcut to cycle through the input sources you choose
+* Automatic switching per app, e.g. English in Terminal, Chinese in WeChat
 * Menu bar menu listing your input sources, with the current one checked
 * A small on-screen indicator showing the input source you switched to
 * Reliable switching to Chinese, Japanese, Korean and Vietnamese input methods

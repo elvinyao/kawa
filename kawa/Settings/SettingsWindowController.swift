@@ -5,6 +5,7 @@ import SwiftUI
 enum SettingsTab: String, CaseIterable {
   case shortcuts
   case modifierKeys = "modifier-keys"
+  case apps
   case general
   case about
 
@@ -12,6 +13,7 @@ enum SettingsTab: String, CaseIterable {
     switch self {
     case .shortcuts: String(localized: "Shortcuts")
     case .modifierKeys: String(localized: "Modifier Keys")
+    case .apps: String(localized: "Apps")
     case .general: String(localized: "General")
     case .about: String(localized: "About")
     }
@@ -21,6 +23,7 @@ enum SettingsTab: String, CaseIterable {
     switch self {
     case .shortcuts: "keyboard"
     case .modifierKeys: "command"
+    case .apps: "square.grid.2x2"
     case .general: "gearshape"
     case .about: "info.circle"
     }
@@ -98,6 +101,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     switch tab {
     case .shortcuts: host(ShortcutsSettingsView(store: store))
     case .modifierKeys: host(ModifierKeysSettingsView(store: store))
+    case .apps: host(AppsSettingsView(store: store))
     case .general: host(GeneralSettingsView())
     case .about: host(AboutSettingsView())
     }

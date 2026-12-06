@@ -90,12 +90,15 @@ jobs:
           }
 
           shoot shortcuts-light shortcuts
-          shoot modifier-keys-light modifier-keys -modifier-key-actions -dict right-command com.apple.keylayout.ABC
+          shoot modifier-keys-light modifier-keys -modifier-key-actions '{"right-command" = "com.apple.keylayout.US";}'
+          shoot apps-light apps -app-rules '<5b7b2262756e646c654944223a22636f6d2e6170706c652e5465726d696e616c222c22736f757263654944223a22636f6d2e6170706c652e6b65796c61796f75742e5553227d2c7b2262756e646c654944223a22636f6d2e6170706c652e536166617269222c22736f757263654944223a22636f6d2e6170706c652e6b65796c61796f75742e5553227d2c7b2262756e646c654944223a22636f6d2e6578616d706c652e4d697373696e67222c22736f757263654944223a22636f6d2e6578616d706c652e676f6e65227d5d>'
+          shoot apps-empty apps
           shoot general-light general
           shoot about-light about
           if osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true'; then
             shoot shortcuts-dark shortcuts
             shoot modifier-keys-dark modifier-keys
+            shoot apps-dark apps -app-rules '<5b7b2262756e646c654944223a22636f6d2e6170706c652e5465726d696e616c222c22736f757263654944223a22636f6d2e6170706c652e6b65796c61796f75742e5553227d2c7b2262756e646c654944223a22636f6d2e6170706c652e536166617269222c22736f757263654944223a22636f6d2e6170706c652e6b65796c61796f75742e5553227d2c7b2262756e646c654944223a22636f6d2e6578616d706c652e4d697373696e67222c22736f757263654944223a22636f6d2e6578616d706c652e676f6e65227d5d>'
             shoot general-dark general
             shoot about-dark about
             osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to false' || true
@@ -107,6 +110,8 @@ jobs:
           shoot shortcuts-de shortcuts -AppleLanguages '(de)'
           shoot modifier-keys-de modifier-keys -AppleLanguages '(de)'
           shoot modifier-keys-ja modifier-keys -AppleLanguages '(ja)'
+          shoot apps-zh-Hans apps -AppleLanguages '(zh-Hans)'
+          shoot shortcuts-ja shortcuts -AppleLanguages '(ja)'
           shoot shortcuts-ru shortcuts -AppleLanguages '(ru)'
           shoot shortcuts-fr shortcuts -AppleLanguages '(fr)'
           shoot about-fr about -AppleLanguages '(fr)'

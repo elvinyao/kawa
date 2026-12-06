@@ -5,6 +5,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private let store = InputSourceStore()
   private let shortcuts = ShortcutManager()
   private let modifierTaps = ModifierTapMonitor()
+  private let appRules = AppRuleMonitor()
   private var statusMenu: StatusMenuController?
   private lazy var settingsWindow = SettingsWindowController(store: store)
   private var sourcesSubscription: AnyCancellable?
@@ -32,12 +33,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       // The shortcut works in any app: tell VoiceOver users where they are now.
       Accessibility.announce(source.name)
     }
-    modifierTaps.onTap = { [weak self] key in
-      guard let self, let id = Preferences.modifierKeyActions[key], let source = store.source(withID: id) else {
+    // Switching apps is visible already: no indicator or announcement.
+    appRules.onMatch = { [weak self] sourceID in
+      guard let self, sourceID != store.currentSourceID, let source = store.source(withID: sourceID) else {
         return
       }
-      switchTo(source)
-      Accessibility.announce(source.name)
+      store.select(source)
+    }
+    shortcuts.onCycle = { [weak self] in
+      self?.cycle()
+    }
+    modifierTaps.onTap = { [weak self] key in
+      guard let self, let id = Preferences.modifierKeyActions[key] else { return }
+      if id == Cycle.actionID {
+        cycle()
+      } else if let source = store.source(withID: id) {
+        switchTo(source)
+        Accessibility.announce(source.name)
+      }
     }
     sourcesSubscription = store.$sources.sink { [weak self] sources in
       self?.shortcuts.sync(with: sources)
@@ -59,6 +72,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   @objc func showSettings() {
     settingsWindow.show()
+  }
+
+  private func cycle() {
+    guard let source = Cycle.next(in: store) else { return }
+    switchTo(source)
+    Accessibility.announce(source.name)
   }
 
   private func switchTo(_ source: InputSource) {

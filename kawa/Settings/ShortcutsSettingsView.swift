@@ -6,6 +6,7 @@ struct ShortcutsSettingsView: View {
   @ObservedObject var store: InputSourceStore
   @State private var isConfirmingClearAll = false
   @State private var hasShortcuts = false
+  @State private var cycleSourceIDs = Preferences.cycleSourceIDs
 
   private let rowHeight: CGFloat = 40
   private let maxVisibleRows = 8
@@ -16,6 +17,11 @@ struct ShortcutsSettingsView: View {
         .padding(.bottom, 10)
 
       sourceList
+
+      if store.sources.count >= 2 {
+        cycleRow
+          .padding(.top, 12)
+      }
 
       HStack {
         Button("Input Sources…") {
@@ -30,6 +36,7 @@ struct ShortcutsSettingsView: View {
       .padding(.top, 14)
     }
     .onAppear(perform: updateHasShortcuts)
+    .onChange(of: cycleSourceIDs) { Preferences.cycleSourceIDs = $0 }
     .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
       updateHasShortcuts()
     }
@@ -63,7 +70,7 @@ struct ShortcutsSettingsView: View {
                 Divider().padding(.leading, 42)
               }
               ShortcutRow(source: source, isCurrent: source.id == store.currentSourceID) { shortcut in
-                ShortcutManager.removeDuplicates(of: shortcut, keeping: source.id, among: store.sources)
+                ShortcutManager.removeDuplicates(of: shortcut, keeping: source.shortcutName, among: store.sources)
               }
               .frame(height: rowHeight)
             }
@@ -88,6 +95,95 @@ struct ShortcutsSettingsView: View {
   private var listHeight: CGFloat {
     let visibleRows = CGFloat(min(store.sources.count, maxVisibleRows))
     return visibleRows * rowHeight + max(visibleRows - 1, 0)
+  }
+
+  // MARK: Cycle
+
+  private var cycleRow: some View {
+    HStack(spacing: 10) {
+      Image(systemName: "arrow.triangle.2.circlepath")
+        .font(.system(size: 14))
+        .foregroundStyle(.secondary)
+        .frame(width: 20, height: 20)
+        .accessibilityHidden(true)
+
+      VStack(alignment: .leading, spacing: 1) {
+        Text("Cycle Through Input Sources")
+          .lineLimit(1)
+        Menu {
+          ForEach(store.sources) { source in
+            Toggle(source.name, isOn: cycleMembership(of: source))
+              .disabled(isLastCycleMembers(source))
+          }
+        } label: {
+          Text(verbatim: cycleSummary)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.visible)
+        .font(.system(size: 10))
+        .foregroundStyle(.secondary)
+        .fixedSize()
+        .accessibilityLabel(Text("Input sources to cycle through"))
+        .accessibilityValue(Text(verbatim: cycleSummary))
+      }
+
+      Spacer(minLength: 12)
+
+      ShortcutRecorder(
+        name: Cycle.shortcutName,
+        accessibilityLabel: String(localized: "Shortcut for cycling through input sources"),
+        onChange: { shortcut in
+          ShortcutManager.removeDuplicates(of: shortcut, keeping: Cycle.shortcutName, among: store.sources)
+        }
+      )
+      .frame(width: 190)
+    }
+    .padding(.horizontal, 12)
+    .frame(height: 44)
+    .background(
+      RoundedRectangle(cornerRadius: 8, style: .continuous)
+        .fill(Color(nsColor: .controlBackgroundColor))
+    )
+    .overlay(
+      RoundedRectangle(cornerRadius: 8, style: .continuous)
+        .strokeBorder(Color(nsColor: .separatorColor))
+    )
+    .accessibilityElement(children: .contain)
+  }
+
+  private var cycleMembers: [InputSource] {
+    Cycle.members(of: store.sources, chosenIDs: cycleSourceIDs)
+  }
+
+  /// "All input sources", or the chosen ones: "ABC, Pinyin".
+  private var cycleSummary: String {
+    let members = cycleMembers
+    if members.count == store.sources.count {
+      return String(localized: "All input sources")
+    }
+    return members.map(\.name).joined(separator: ", ")
+  }
+
+  private func cycleMembership(of source: InputSource) -> Binding<Bool> {
+    Binding(
+      get: { cycleMembers.contains { $0.id == source.id } },
+      set: { isMember in
+        var ids = cycleMembers.map(\.id)
+        if isMember {
+          ids.append(source.id)
+        } else {
+          ids.removeAll { $0 == source.id }
+        }
+        // Store "all" as empty, so input sources added later are included.
+        cycleSourceIDs = ids.count == store.sources.count ? [] : ids
+      }
+    )
+  }
+
+  /// At least two input sources must remain to cycle through.
+  private func isLastCycleMembers(_ source: InputSource) -> Bool {
+    let members = cycleMembers
+    return members.count <= 2 && members.contains { $0.id == source.id }
   }
 
   private var emptyState: some View {

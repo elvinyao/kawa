@@ -11,6 +11,8 @@ enum Preferences {
     static let showsIndicator = "shows-indicator"
     static let usesCJKVFix = "uses-cjkv-fix"
     static let modifierKeyActions = "modifier-key-actions"
+    static let cycleSourceIDs = "cycle-source-ids"
+    static let appRules = "app-rules"
     static let hasLaunchedBefore = "has-launched-before"
     static let didMigrateFromLegacyApp = "did-migrate-from-legacy-app"
     static let keepsLegacyAppRunning = "keeps-legacy-app-running"
@@ -60,6 +62,23 @@ enum Preferences {
       } else {
         defaults.set(stored, forKey: Key.modifierKeyActions)
       }
+    }
+  }
+
+  /// The input sources the cycle shortcut switches between; empty for all.
+  static var cycleSourceIDs: [String] {
+    get { defaults.stringArray(forKey: Key.cycleSourceIDs) ?? [] }
+    set { defaults.set(newValue, forKey: Key.cycleSourceIDs) }
+  }
+
+  /// Input sources to switch to when apps become active.
+  static var appRules: [AppRule] {
+    get {
+      guard let data = defaults.data(forKey: Key.appRules) else { return [] }
+      return (try? JSONDecoder().decode([AppRule].self, from: data)) ?? []
+    }
+    set {
+      defaults.set(try? JSONEncoder().encode(newValue), forKey: Key.appRules)
     }
   }
 

@@ -66,3 +66,48 @@ import Testing
     #expect(MenuBarStyle.allCases.map(\.rawValue) == ["app-icon", "source-icon", "source-name"])
   }
 }
+
+@Suite struct CycleTests {
+  @Test func advancesAndWrapsAround() {
+    let ids = ["a", "b", "c"]
+    #expect(Cycle.nextID(after: "a", among: ids) == "b")
+    #expect(Cycle.nextID(after: "b", among: ids) == "c")
+    #expect(Cycle.nextID(after: "c", among: ids) == "a")
+  }
+
+  @Test func startsAtFirstWhenCurrentIsNotAMember() {
+    #expect(Cycle.nextID(after: "x", among: ["a", "b"]) == "a")
+    #expect(Cycle.nextID(after: nil, among: ["a", "b"]) == "a")
+  }
+
+  @Test func emptyCycleHasNoNext() {
+    #expect(Cycle.nextID(after: "a", among: []) == nil)
+  }
+
+  @Test func actionIDIsNotAnInputSourceShortcutName() {
+    #expect(Cycle.shortcutName.rawValue == "kawa-cycle")
+    #expect(!Cycle.actionID.isEmpty)
+  }
+}
+
+@Suite struct AppRuleTests {
+  private let rules = [
+    AppRule(bundleID: "com.apple.Terminal", sourceID: "com.apple.keylayout.ABC"),
+    AppRule(bundleID: "com.tencent.xinWeChat", sourceID: "com.apple.inputmethod.SCIM.ITABC"),
+  ]
+
+  @Test func findsRuleForApp() {
+    #expect(AppRule.sourceID(for: "com.apple.Terminal", in: rules) == "com.apple.keylayout.ABC")
+    #expect(AppRule.sourceID(for: "com.tencent.xinWeChat", in: rules) == "com.apple.inputmethod.SCIM.ITABC")
+  }
+
+  @Test func noRuleForOtherApps() {
+    #expect(AppRule.sourceID(for: "com.apple.Safari", in: rules) == nil)
+    #expect(AppRule.sourceID(for: nil, in: rules) == nil)
+  }
+
+  @Test func rulesRoundTripThroughJSON() throws {
+    let data = try JSONEncoder().encode(rules)
+    #expect(try JSONDecoder().decode([AppRule].self, from: data) == rules)
+  }
+}

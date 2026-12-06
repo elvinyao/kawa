@@ -7,6 +7,8 @@
 * New app icon and menu bar icon
 * Tap a modifier key (left or right Command, Option or Shift) on its own to
   switch to an input source; needs Accessibility access
+* Switch input sources automatically per app (e.g. English in Terminal)
+* One shortcut (or modifier key) to cycle through chosen input sources
 * The menu bar item can show the current input source's icon or name
 * VoiceOver: announce the input source after switching, label shortcut
   fields; respect Reduce Motion

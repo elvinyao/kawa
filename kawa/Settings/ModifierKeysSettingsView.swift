@@ -73,7 +73,7 @@ struct ModifierKeysSettingsView: View {
     Binding(
       get: {
         // An input source that was removed in System Settings shows as "Do Nothing".
-        actions[key].flatMap { id in store.source(withID: id) != nil ? id : nil }
+        actions[key].flatMap { id in id == Cycle.actionID || store.source(withID: id) != nil ? id : nil }
       },
       set: { actions[key] = $0 }
     )
@@ -93,6 +93,7 @@ private struct ModifierKeyRow: View {
       Spacer(minLength: 12)
       Picker(key.title, selection: $selection) {
         Text("Do Nothing").tag(String?.none)
+        Text("Cycle Through Input Sources").tag(String?.some(Cycle.actionID))
         Divider()
         ForEach(sources) { source in
           Text(verbatim: source.name).tag(String?.some(source.id))
