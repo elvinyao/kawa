@@ -62,7 +62,7 @@ struct SettingsView: View {
           Text("Kawa needs your approval in System Settings to launch at login.")
             .foregroundStyle(.secondary)
           Spacer()
-          Button("Open Login Items…", action: LoginItem.openSystemSettings)
+          Button("Open Login Items…") { LoginItem.openSystemSettings() }
         }
         .font(.callout)
       }

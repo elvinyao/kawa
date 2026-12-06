@@ -30,7 +30,11 @@ final class HUDController {
 
     panel.contentView = background
     panel.setFrame(frame(for: size), display: true)
-    panel.alphaValue = 1
+    // Cancel a fade-out that may still be running from the previous switch.
+    NSAnimationContext.runAnimationGroup({ context in
+      context.duration = 0
+      panel.animator().alphaValue = 1
+    }, completionHandler: nil)
     panel.orderFrontRegardless()
 
     hideTask?.cancel()
@@ -38,12 +42,11 @@ final class HUDController {
       try? await Task.sleep(for: .milliseconds(900))
       guard !Task.isCancelled, let panel = self?.panel else { return }
 
-      NSAnimationContext.runAnimationGroup { context in
+      await NSAnimationContext.runAnimationGroup { context in
         context.duration = 0.25
         panel.animator().alphaValue = 0
       }
 
-      try? await Task.sleep(for: .milliseconds(300))
       guard !Task.isCancelled else { return }
       panel.orderOut(nil)
     }

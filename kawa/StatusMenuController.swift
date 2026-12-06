@@ -46,7 +46,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
       let item = NSMenuItem(title: source.name, action: #selector(selectSource(_:)), keyEquivalent: "")
       item.target = self
       item.representedObject = source.id
-      item.image = source.icon.map(Self.menuIcon)
+      item.image = source.icon.map { Self.menuIcon($0) }
       item.state = source.id == store.currentSourceID ? .on : .off
       item.setShortcut(for: source.shortcutName)
       menu.addItem(item)
