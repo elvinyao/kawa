@@ -5,10 +5,13 @@ import Foundation
 /// SwiftUI views bind to the same keys through `@AppStorage`.
 enum Preferences {
   nonisolated enum Key {
+    static let shortcutsEnabled = "shortcuts-enabled"
+    static let showsMenuBarIcon = "shows-menu-bar-icon"
     static let showsIndicator = "shows-indicator"
     static let usesCJKVFix = "uses-cjkv-fix"
     static let hasLaunchedBefore = "has-launched-before"
     static let didMigrateLegacyShortcuts = "did-migrate-legacy-shortcuts"
+    static let lastSettingsTab = "last-settings-tab"
 
     // Kawa 1.x
     static let legacyShowsNotification = "show-notification"
@@ -19,9 +22,25 @@ enum Preferences {
 
   static func registerDefaults() {
     defaults.register(defaults: [
+      Key.shortcutsEnabled: true,
+      Key.showsMenuBarIcon: true,
       Key.showsIndicator: true,
       Key.usesCJKVFix: true,
     ])
+  }
+
+  /// Master switch: when off, no shortcut switches input sources.
+  static var shortcutsEnabled: Bool {
+    defaults.bool(forKey: Key.shortcutsEnabled)
+  }
+
+  static var showsMenuBarIcon: Bool {
+    defaults.bool(forKey: Key.showsMenuBarIcon)
+  }
+
+  static var lastSettingsTab: SettingsTab? {
+    get { defaults.string(forKey: Key.lastSettingsTab).flatMap(SettingsTab.init(rawValue:)) }
+    set { defaults.set(newValue?.rawValue, forKey: Key.lastSettingsTab) }
   }
 
   /// Show a small on-screen indicator when the input source is switched.

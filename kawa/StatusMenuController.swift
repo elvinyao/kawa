@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import KeyboardShortcuts
 
 /// The menu bar item: lists the enabled input sources (with their shortcuts)
@@ -9,15 +10,19 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
   private let store: InputSourceStore
   private let onSelect: (InputSource) -> Void
   private let onOpenSettings: () -> Void
+  private let onMenuOpenChange: (Bool) -> Void
+  private var defaultsSubscription: AnyCancellable?
 
   init(
     store: InputSourceStore,
     onSelect: @escaping (InputSource) -> Void,
-    onOpenSettings: @escaping () -> Void
+    onOpenSettings: @escaping () -> Void,
+    onMenuOpenChange: @escaping (Bool) -> Void
   ) {
     self.store = store
     self.onSelect = onSelect
     self.onOpenSettings = onOpenSettings
+    self.onMenuOpenChange = onMenuOpenChange
     super.init()
 
     if let button = statusItem.button {
@@ -29,6 +34,20 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
 
     menu.delegate = self
     statusItem.menu = menu
+
+    defaultsSubscription = NotificationCenter.default
+      .publisher(for: UserDefaults.didChangeNotification)
+      .receive(on: RunLoop.main)
+      .sink { [weak self] _ in self?.updateAppearance() }
+    updateAppearance()
+  }
+
+  /// Follows the "Show in Menu Bar" and "Enable Kawa" settings.
+  private func updateAppearance() {
+    if statusItem.isVisible != Preferences.showsMenuBarIcon {
+      statusItem.isVisible = Preferences.showsMenuBarIcon
+    }
+    statusItem.button?.appearsDisabled = !Preferences.shortcutsEnabled
   }
 
   // MARK: NSMenuDelegate
@@ -71,13 +90,11 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
   }
 
   func menuWillOpen(_ menu: NSMenu) {
-    // While a menu is tracking, hotkey events are queued and would all fire
-    // when it closes. The shortcuts still work as menu key equivalents.
-    KeyboardShortcuts.isEnabled = false
+    onMenuOpenChange(true)
   }
 
   func menuDidClose(_ menu: NSMenu) {
-    KeyboardShortcuts.isEnabled = true
+    onMenuOpenChange(false)
   }
 
   // MARK: Actions

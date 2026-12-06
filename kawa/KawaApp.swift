@@ -7,6 +7,9 @@ import AppKit
 @main
 enum KawaApp {
   static func main() {
+    // Before anything reads a preference.
+    Preferences.registerDefaults()
+
     let app = NSApplication.shared
     let delegate = AppDelegate()
     app.delegate = delegate

@@ -16,13 +16,17 @@ final class HUDController {
     let hostingView = NSHostingView(rootView: HUDView(name: source.name, icon: source.icon))
     let size = hostingView.fittingSize
 
+    // A light, toast-like card that follows the system appearance.
     let background = NSVisualEffectView(frame: NSRect(origin: .zero, size: size))
-    background.material = .hudWindow
+    background.material = .popover
     background.blendingMode = .behindWindow
     background.state = .active
     background.wantsLayer = true
-    background.layer?.cornerRadius = 14
+    background.layer?.cornerRadius = 16
+    background.layer?.cornerCurve = .continuous
     background.layer?.masksToBounds = true
+    background.layer?.borderWidth = 0.5
+    background.layer?.borderColor = NSColor.separatorColor.cgColor
 
     hostingView.frame = background.bounds
     hostingView.autoresizingMask = [.width, .height]
@@ -97,14 +101,14 @@ private struct HUDView: View {
           .resizable()
           .interpolation(.high)
           .aspectRatio(contentMode: .fit)
-          .frame(width: 22, height: 22)
+          .frame(width: 20, height: 20)
       }
-      Text(name)
-        .font(.system(size: 17, weight: .semibold))
+      Text(verbatim: name)
+        .font(.system(size: 15, weight: .semibold))
         .lineLimit(1)
     }
     .padding(.horizontal, 22)
-    .padding(.vertical, 14)
+    .padding(.vertical, 13)
     .fixedSize()
   }
 }

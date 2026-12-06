@@ -6,7 +6,9 @@
 * Fix shortcuts switching to the wrong input source when the list scrolled
 * Fix the settings window not opening on first launch
 * Restore reliable switching to CJKV input methods (can be turned off)
-* New SwiftUI settings window
+* Redesigned settings window with Shortcuts, General and About tabs
+* Add a master switch to pause all shortcuts, and an option to hide the menu bar icon
+* Add Simplified Chinese localization
 * Menu bar menu lists input sources and their shortcuts
 * Replace notifications with a lightweight on-screen indicator
 * Add launch at login

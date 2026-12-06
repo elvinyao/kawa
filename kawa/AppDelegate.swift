@@ -9,7 +9,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var sourcesSubscription: AnyCancellable?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
-    Preferences.registerDefaults()
     Preferences.migrateLegacyPreferences()
     LegacyShortcutMigration.migrateIfNeeded()
 
@@ -18,7 +17,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     statusMenu = StatusMenuController(
       store: store,
       onSelect: { [weak self] source in self?.switchTo(source) },
-      onOpenSettings: { [weak self] in self?.showSettings() }
+      onOpenSettings: { [weak self] in self?.showSettings() },
+      onMenuOpenChange: { [weak self] isOpen in self?.shortcuts.isMenuOpen = isOpen }
     )
 
     // Shortcuts are bound here, at launch, for every enabled input source –
@@ -32,7 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     if Preferences.consumeFirstLaunch() {
-      showSettings()
+      settingsWindow.show(.shortcuts)
     }
   }
 

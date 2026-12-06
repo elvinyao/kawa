@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import KeyboardShortcuts
 
 /// Registers a global hotkey handler for every enabled input source.
@@ -9,7 +10,30 @@ final class ShortcutManager {
   /// Called with the input source ID whose shortcut was pressed.
   var onTrigger: ((String) -> Void)?
 
+  /// While a menu is tracking, hotkey events are queued and would all fire
+  /// when it closes, so hotkeys are suspended. Shortcuts shown in the menu
+  /// still work as its key equivalents.
+  var isMenuOpen = false {
+    didSet { updateGlobalState() }
+  }
+
   private var registeredIDs = Set<String>()
+  private var defaultsSubscription: AnyCancellable?
+
+  init() {
+    defaultsSubscription = NotificationCenter.default
+      .publisher(for: UserDefaults.didChangeNotification)
+      .receive(on: RunLoop.main)
+      .sink { [weak self] _ in self?.updateGlobalState() }
+    updateGlobalState()
+  }
+
+  private func updateGlobalState() {
+    let isEnabled = Preferences.shortcutsEnabled && !isMenuOpen
+    if KeyboardShortcuts.isEnabled != isEnabled {
+      KeyboardShortcuts.isEnabled = isEnabled
+    }
+  }
 
   func sync(with sources: [InputSource]) {
     let enabledIDs = Set(sources.map(\.id))

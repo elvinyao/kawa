@@ -1,0 +1,142 @@
+import AppKit
+import KeyboardShortcuts
+import SwiftUI
+
+struct ShortcutsSettingsView: View {
+  @ObservedObject var store: InputSourceStore
+  @State private var isConfirmingClearAll = false
+
+  private let rowHeight: CGFloat = 40
+  private let maxVisibleRows = 8
+
+  var body: some View {
+    SettingsPage(width: 440) {
+      HintText("Press a shortcut in any app to switch directly to that input source.")
+        .padding(.bottom, 10)
+
+      sourceList
+
+      HStack {
+        Button("Input Sources…") {
+          NSWorkspace.shared.open(AppInfo.keyboardSettingsURL)
+        }
+        Spacer()
+        Button("Clear All…") {
+          isConfirmingClearAll = true
+        }
+        .disabled(store.sources.isEmpty)
+      }
+      .padding(.top, 14)
+    }
+    .alert("Clear all shortcuts?", isPresented: $isConfirmingClearAll) {
+      Button("Clear All", role: .destructive) {
+        KeyboardShortcuts.resetAll()
+      }
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text("The shortcuts of all input sources will be removed.")
+    }
+  }
+
+  // MARK: List
+
+  private var sourceList: some View {
+    Group {
+      if store.sources.isEmpty {
+        emptyState
+      } else {
+        ScrollView {
+          VStack(spacing: 0) {
+            ForEach(Array(store.sources.enumerated()), id: \.element.id) { index, source in
+              if index > 0 {
+                Divider().padding(.leading, 42)
+              }
+              ShortcutRow(source: source, isCurrent: source.id == store.currentSourceID) { shortcut in
+                ShortcutManager.removeDuplicates(of: shortcut, keeping: source.id, among: store.sources)
+              }
+              .frame(height: rowHeight)
+            }
+          }
+        }
+        .scrollDisabled(store.sources.count <= maxVisibleRows)
+        .frame(height: listHeight)
+      }
+    }
+    .background(
+      RoundedRectangle(cornerRadius: 8, style: .continuous)
+        .fill(Color(nsColor: .controlBackgroundColor))
+    )
+    .overlay(
+      RoundedRectangle(cornerRadius: 8, style: .continuous)
+        .strokeBorder(Color(nsColor: .separatorColor))
+    )
+    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+  }
+
+  /// Rows plus the 1pt dividers between them; long lists scroll.
+  private var listHeight: CGFloat {
+    let visibleRows = CGFloat(min(store.sources.count, maxVisibleRows))
+    return visibleRows * rowHeight + max(visibleRows - 1, 0)
+  }
+
+  private var emptyState: some View {
+    VStack(spacing: 6) {
+      Image(systemName: "keyboard")
+        .font(.system(size: 26, weight: .light))
+        .foregroundStyle(.tertiary)
+      Text("No Input Sources")
+        .font(.system(size: 13, weight: .medium))
+      HintText("Add input sources in System Settings to give them shortcuts.")
+        .multilineTextAlignment(.center)
+    }
+    .padding(24)
+    .frame(maxWidth: .infinity)
+  }
+}
+
+private struct ShortcutRow: View {
+  let source: InputSource
+  let isCurrent: Bool
+  let onChange: (KeyboardShortcuts.Shortcut?) -> Void
+
+  var body: some View {
+    HStack(spacing: 10) {
+      SourceIcon(image: source.icon)
+
+      VStack(alignment: .leading, spacing: 1) {
+        Text(verbatim: source.name)
+          .lineLimit(1)
+        if isCurrent {
+          Text("Current")
+            .font(.system(size: 10))
+            .foregroundStyle(.secondary)
+        }
+      }
+
+      Spacer(minLength: 12)
+
+      KeyboardShortcuts.Recorder(for: source.shortcutName, onChange: onChange)
+        .frame(width: 150)
+    }
+    .padding(.horizontal, 12)
+  }
+}
+
+private struct SourceIcon: View {
+  let image: NSImage?
+
+  var body: some View {
+    Group {
+      if let image {
+        Image(nsImage: image)
+          .resizable()
+          .interpolation(.high)
+          .aspectRatio(contentMode: .fit)
+      } else {
+        Image(systemName: "keyboard")
+          .foregroundStyle(.secondary)
+      }
+    }
+    .frame(width: 20, height: 20)
+  }
+}
