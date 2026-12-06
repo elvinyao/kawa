@@ -8,7 +8,8 @@
 * Restore reliable switching to CJKV input methods (can be turned off)
 * Redesigned settings window with Shortcuts, General and About tabs
 * Add a master switch to pause all shortcuts, and an option to hide the menu bar icon
-* Add Simplified Chinese localization
+* Localize into Simplified and Traditional Chinese, Japanese, Korean, German,
+  French, Spanish, Italian, Brazilian Portuguese and Russian
 * Menu bar menu lists input sources and their shortcuts
 * Replace notifications with a lightweight on-screen indicator
 * Add launch at login

@@ -83,8 +83,13 @@ jobs:
             shoot about-dark about
             osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to false' || true
           fi
-          shoot shortcuts-zh shortcuts -AppleLanguages '(zh-Hans)'
-          shoot general-zh general -AppleLanguages '(zh-Hans)'
+          # The General tab has the longest texts; check it in every language.
+          for lang in de es fr it ja ko pt-BR ru zh-Hans zh-Hant; do
+            shoot "general-$lang" general -AppleLanguages "($lang)"
+          done
+          shoot shortcuts-de shortcuts -AppleLanguages '(de)'
+          shoot shortcuts-ru shortcuts -AppleLanguages '(ru)'
+          shoot about-fr about -AppleLanguages '(fr)'
           pkill -x Kawa || true
 
           # Also print the screenshots into the log (base64), for reviewers

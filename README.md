@@ -32,6 +32,9 @@ Unzip `Kawa.zip` and move `Kawa.app` to `Applications`.
   (see below)
 * Launch at login
 
+Available in English, 简体中文, 繁體中文, 日本語, 한국어, Deutsch, Français,
+Español, Italiano, Português (Brasil) and Русский.
+
 Requires macOS 13 Ventura or later.
 
 ## Chinese, Japanese, Korean and Vietnamese input methods
