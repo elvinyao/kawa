@@ -44,6 +44,18 @@ jobs:
           APP="$PWD/build/Build/Products/Release/Kawa.app"
           mkdir -p screenshots
 
+          # Finds Kawa's settings window so only that window is captured.
+          cat > /tmp/kawa-window.swift <<'SWIFT'
+          import CoreGraphics
+          let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+          if let window = windows.first(where: {
+            $0[kCGWindowOwnerName as String] as? String == "Kawa" && $0[kCGWindowLayer as String] as? Int == 0
+          }), let number = window[kCGWindowNumber as String] as? Int {
+            print(number)
+          }
+          SWIFT
+          swiftc -O -o /tmp/kawa-window /tmp/kawa-window.swift
+
           # shoot NAME TAB [extra launch arguments…]
           shoot() {
             local name=$1 tab=$2; shift 2
@@ -53,7 +65,13 @@ jobs:
             sleep 3
             open "$APP"   # reopen → shows the settings window
             sleep 3
-            screencapture -x "screenshots/$name.png"
+            local id
+            id=$(/tmp/kawa-window || true)
+            if [ -n "$id" ]; then
+              screencapture -x -l"$id" "screenshots/$name.png"
+            else
+              screencapture -x "screenshots/$name.png"
+            fi
           }
 
           shoot shortcuts-light shortcuts
@@ -64,6 +82,16 @@ jobs:
           shoot shortcuts-zh shortcuts -AppleLanguages '(zh-Hans)'
           shoot general-zh general -AppleLanguages '(zh-Hans)'
           pkill -x Kawa || true
+
+          # Also print the screenshots into the log (base64), for reviewers
+          # that can read logs but not download artifacts.
+          for f in screenshots/*.png; do
+            echo "::group::$f"
+            echo "BEGIN-SHOT $(basename "$f")"
+            base64 -b 120 -i "$f"
+            echo "END-SHOT"
+            echo "::endgroup::"
+          done
 
       - uses: actions/upload-artifact@v4
         if: always()
