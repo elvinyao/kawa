@@ -90,10 +90,12 @@ jobs:
           }
 
           shoot shortcuts-light shortcuts
+          shoot modifier-keys-light modifier-keys -modifier-key-actions -dict right-command com.apple.keylayout.ABC
           shoot general-light general
           shoot about-light about
           if osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true'; then
             shoot shortcuts-dark shortcuts
+            shoot modifier-keys-dark modifier-keys
             shoot general-dark general
             shoot about-dark about
             osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to false' || true
@@ -103,6 +105,8 @@ jobs:
             shoot "general-$lang" general -AppleLanguages "($lang)"
           done
           shoot shortcuts-de shortcuts -AppleLanguages '(de)'
+          shoot modifier-keys-de modifier-keys -AppleLanguages '(de)'
+          shoot modifier-keys-ja modifier-keys -AppleLanguages '(ja)'
           shoot shortcuts-ru shortcuts -AppleLanguages '(ru)'
           shoot shortcuts-fr shortcuts -AppleLanguages '(fr)'
           shoot about-fr about -AppleLanguages '(fr)'

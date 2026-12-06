@@ -10,6 +10,7 @@ enum Preferences {
     static let menuBarStyle = "menu-bar-style"
     static let showsIndicator = "shows-indicator"
     static let usesCJKVFix = "uses-cjkv-fix"
+    static let modifierKeyActions = "modifier-key-actions"
     static let hasLaunchedBefore = "has-launched-before"
     static let didMigrateFromLegacyApp = "did-migrate-from-legacy-app"
     static let keepsLegacyAppRunning = "keeps-legacy-app-running"
@@ -42,6 +43,24 @@ enum Preferences {
 
   static var menuBarStyle: MenuBarStyle {
     defaults.string(forKey: Key.menuBarStyle).flatMap(MenuBarStyle.init(rawValue:)) ?? .sourceIcon
+  }
+
+  /// Input source ID to switch to, keyed by `ModifierKey` raw value.
+  static var modifierKeyActions: [ModifierKey: String] {
+    get {
+      let stored = defaults.dictionary(forKey: Key.modifierKeyActions) as? [String: String] ?? [:]
+      return Dictionary(uniqueKeysWithValues: stored.compactMap { key, value in
+        ModifierKey(rawValue: key).map { ($0, value) }
+      })
+    }
+    set {
+      let stored = Dictionary(uniqueKeysWithValues: newValue.map { ($0.key.rawValue, $0.value) })
+      if stored.isEmpty {
+        defaults.removeObject(forKey: Key.modifierKeyActions)
+      } else {
+        defaults.set(stored, forKey: Key.modifierKeyActions)
+      }
+    }
   }
 
   static var lastSettingsTab: SettingsTab? {

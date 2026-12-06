@@ -12,4 +12,7 @@ nonisolated enum AppInfo {
 
   /// System Settings › Keyboard, where input sources are added and removed.
   static let keyboardSettingsURL = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension")!
+
+  /// System Settings › Privacy & Security › Accessibility.
+  static let accessibilitySettingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
 }

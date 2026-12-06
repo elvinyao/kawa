@@ -5,6 +5,8 @@
   launch, and you are offered to quit the old version if it is running
 * Require macOS 13 or later
 * New app icon and menu bar icon
+* Tap a modifier key (left or right Command, Option or Shift) on its own to
+  switch to an input source; needs Accessibility access
 * The menu bar item can show the current input source's icon or name
 * VoiceOver: announce the input source after switching, label shortcut
   fields; respect Reduce Motion

@@ -23,6 +23,8 @@ delete the old `Kawa.app`.
 ## Features
 
 * A global shortcut for each input source, switching to it directly
+* Or tap a modifier key on its own, e.g. left ⌘ for English and right ⌘ for
+  Japanese (needs Accessibility access)
 * Menu bar menu listing your input sources, with the current one checked
 * A small on-screen indicator showing the input source you switched to
 * Reliable switching to Chinese, Japanese, Korean and Vietnamese input methods

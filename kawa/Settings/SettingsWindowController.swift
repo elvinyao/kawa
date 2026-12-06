@@ -4,12 +4,14 @@ import SwiftUI
 /// The tabs of the settings window.
 enum SettingsTab: String, CaseIterable {
   case shortcuts
+  case modifierKeys = "modifier-keys"
   case general
   case about
 
   var title: String {
     switch self {
     case .shortcuts: String(localized: "Shortcuts")
+    case .modifierKeys: String(localized: "Modifier Keys")
     case .general: String(localized: "General")
     case .about: String(localized: "About")
     }
@@ -18,6 +20,7 @@ enum SettingsTab: String, CaseIterable {
   var symbolName: String {
     switch self {
     case .shortcuts: "keyboard"
+    case .modifierKeys: "command"
     case .general: "gearshape"
     case .about: "info.circle"
     }
@@ -94,6 +97,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
   private static func makeContent(for tab: SettingsTab, store: InputSourceStore) -> NSViewController {
     switch tab {
     case .shortcuts: host(ShortcutsSettingsView(store: store))
+    case .modifierKeys: host(ModifierKeysSettingsView(store: store))
     case .general: host(GeneralSettingsView())
     case .about: host(AboutSettingsView())
     }

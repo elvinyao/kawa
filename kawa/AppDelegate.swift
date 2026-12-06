@@ -4,6 +4,7 @@ import Combine
 final class AppDelegate: NSObject, NSApplicationDelegate {
   private let store = InputSourceStore()
   private let shortcuts = ShortcutManager()
+  private let modifierTaps = ModifierTapMonitor()
   private var statusMenu: StatusMenuController?
   private lazy var settingsWindow = SettingsWindowController(store: store)
   private var sourcesSubscription: AnyCancellable?
@@ -17,7 +18,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       store: store,
       onSelect: { [weak self] source in self?.switchTo(source) },
       onOpenSettings: { [weak self] in self?.showSettings() },
-      onMenuOpenChange: { [weak self] isOpen in self?.shortcuts.isMenuOpen = isOpen }
+      onMenuOpenChange: { [weak self] isOpen in
+        self?.shortcuts.isMenuOpen = isOpen
+        self?.modifierTaps.isMenuOpen = isOpen
+      }
     )
 
     // Shortcuts are bound here, at launch, for every enabled input source –
@@ -26,6 +30,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       guard let self, let source = store.source(withID: sourceID) else { return }
       switchTo(source)
       // The shortcut works in any app: tell VoiceOver users where they are now.
+      Accessibility.announce(source.name)
+    }
+    modifierTaps.onTap = { [weak self] key in
+      guard let self, let id = Preferences.modifierKeyActions[key], let source = store.source(withID: id) else {
+        return
+      }
+      switchTo(source)
       Accessibility.announce(source.name)
     }
     sourcesSubscription = store.$sources.sink { [weak self] sources in
