@@ -1,4 +1,4 @@
-![logo](resource/png/logo.png)
+<img src="resource/png/logo.png" width="128" height="128" alt="Kawa icon">
 
 # Kawa [![Build](https://github.com/elvinyao/kawa/actions/workflows/build.yml/badge.svg)](https://github.com/elvinyao/kawa/actions/workflows/build.yml) [![License](https://img.shields.io/badge/license-MIT-lightgrey.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/elvinyao/kawa)](https://github.com/elvinyao/kawa/releases)
 
@@ -28,6 +28,8 @@ delete the old `Kawa.app`.
 * Reliable switching to Chinese, Japanese, Korean and Vietnamese input methods
   (see below)
 * Launch at login
+* Menu bar item can show the current input source (icon or name)
+* VoiceOver support
 
 Available in English, 简体中文, 繁體中文, 日本語, 한국어, Deutsch, Français,
 Español, Italiano, Português (Brasil) and Русский.

@@ -4,6 +4,10 @@
   elvinyao/kawa. Shortcuts and settings are imported from Kawa 1.x on first
   launch, and you are offered to quit the old version if it is running
 * Require macOS 13 or later
+* New app icon and menu bar icon
+* The menu bar item can show the current input source's icon or name
+* VoiceOver: announce the input source after switching, label shortcut
+  fields; respect Reduce Motion
 * Shortcuts now work from launch; before, they were only bound once the
   settings window had been opened
 * Fix shortcuts switching to the wrong input source when the list scrolled
