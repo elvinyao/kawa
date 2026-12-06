@@ -124,8 +124,9 @@ private struct ShortcutRow: View {
 
       Spacer(minLength: 12)
 
+      // Wide enough for the longest placeholder ("Enregistrer le raccourci").
       KeyboardShortcuts.Recorder(for: source.shortcutName, onChange: onChange)
-        .frame(width: 150)
+        .frame(width: 190)
     }
     .padding(.horizontal, 12)
   }

@@ -89,6 +89,7 @@ jobs:
           done
           shoot shortcuts-de shortcuts -AppleLanguages '(de)'
           shoot shortcuts-ru shortcuts -AppleLanguages '(ru)'
+          shoot shortcuts-fr shortcuts -AppleLanguages '(fr)'
           shoot about-fr about -AppleLanguages '(fr)'
           pkill -x Kawa || true
 
