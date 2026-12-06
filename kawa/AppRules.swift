@@ -31,7 +31,7 @@ final class AppRuleMonitor {
   }
 
   private func appDidActivate(_ app: NSRunningApplication) {
-    // Kawa itself becomes active briefly for the CJKV workaround.
+    // Kawa itself becomes active while its settings window is open.
     guard Preferences.shortcutsEnabled, app != NSRunningApplication.current else { return }
     if let sourceID = AppRule.sourceID(for: app.bundleIdentifier, in: Preferences.appRules) {
       onMatch?(sourceID)
