@@ -154,6 +154,8 @@ private final class SettingsTabViewController: NSTabViewController {
       target = content.view.fittingSize
     }
     guard target.width >= 1, target.height >= 1, let current = window.contentView?.frame.size else { return }
+    // Narrow tabs would push the other tabs into the toolbar's overflow menu.
+    target.width = max(target.width, minimumWidthForTabs)
 
     let deltaWidth = target.width - current.width
     let deltaHeight = target.height - current.height
@@ -167,6 +169,16 @@ private final class SettingsTabViewController: NSTabViewController {
     frame.origin.y -= deltaHeight
     window.setFrame(frame, display: true, animate: animated && !Accessibility.reducesMotion)
   }
+
+  /// The width the toolbar needs to show every tab, estimated from the
+  /// (localized) tab labels with some room to spare.
+  private lazy var minimumWidthForTabs: CGFloat = {
+    let font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
+    let itemWidths = tabViewItems.map { item in
+      max((item.label as NSString).size(withAttributes: [.font: font]).width, 32) + 18
+    }
+    return ceil(itemWidths.reduce(0, +) + 48)
+  }()
 
   private var selectedViewController: NSViewController? {
     guard tabViewItems.indices.contains(selectedTabViewItemIndex) else { return nil }

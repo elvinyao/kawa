@@ -115,6 +115,8 @@ jobs:
           shoot shortcuts-ru shortcuts -AppleLanguages '(ru)'
           shoot shortcuts-fr shortcuts -AppleLanguages '(fr)'
           shoot about-fr about -AppleLanguages '(fr)'
+          shoot about-ru about -AppleLanguages '(ru)'
+          shoot apps-es apps -AppleLanguages '(es)'
 
           # The right end of the menu bar, once per display style.
           width=$(osascript -e 'tell application "Finder" to get item 3 of (get bounds of window of desktop)' || echo 1440)

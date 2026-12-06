@@ -40,6 +40,7 @@ struct ModifierKeysSettingsView: View {
       }
       Spacer(minLength: 8)
       Button("Grant Access…") { permission.request() }
+        .fixedSize()
     }
     .padding(12)
     .background(

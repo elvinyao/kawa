@@ -80,6 +80,7 @@ struct ShortcutsSettingsView: View {
         SuggestedShortcuts.apply(to: store.sources)
       }
       .keyboardShortcut(.defaultAction)
+      .fixedSize()
     }
     .padding(12)
     .background(
