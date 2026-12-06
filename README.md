@@ -10,8 +10,8 @@ macOS.
 
 ## Install
 
-Download `Kawa.zip` from [Releases](https://github.com/elvinyao/kawa/releases),
-unzip it and move `Kawa.app` to `Applications`.
+Download `Kawa.dmg` from the [latest release](https://github.com/elvinyao/kawa/releases/latest),
+open it and drag Kawa to Applications. `Kawa.zip` holds the same app.
 
 ### Upgrading from Kawa 1.x
 
@@ -90,6 +90,8 @@ $ xcodebuild -project kawa.xcodeproj -scheme kawa -destination 'platform=macOS' 
 
 Source files live in `kawa/`. The Xcode project syncs with that folder, so new
 files are picked up without editing the project.
+
+To publish a release, push a version tag; see [RELEASING.md](RELEASING.md).
 
 ## License
 
