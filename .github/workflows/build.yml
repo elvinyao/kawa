@@ -10,7 +10,7 @@ jobs:
   build:
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Show Xcode version
         run: xcodebuild -version
@@ -46,7 +46,7 @@ jobs:
           cd build/Build/Products/Release
           ditto -c -k --keepParent Kawa.app Kawa.zip
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Kawa
           path: build/Build/Products/Release/Kawa.zip
@@ -139,7 +139,7 @@ jobs:
             echo "::endgroup::"
           done
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: Screenshots
