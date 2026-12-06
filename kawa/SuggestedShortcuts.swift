@@ -9,11 +9,15 @@ enum SuggestedShortcuts {
   private static let digits: [KeyboardShortcuts.Key] = [.one, .two, .three, .four, .five, .six, .seven, .eight, .nine]
 
   /// Assigns digits in order, skipping combinations that `isTaken` (for
-  /// example by macOS itself). Sources beyond the available digits get none.
+  /// example by macOS itself; the default). Sources beyond the available
+  /// digits get none.
   static func make(
     for sourceIDs: [String],
-    isTaken: (KeyboardShortcuts.Shortcut) -> Bool = { $0.isTakenBySystem }
+    isTaken: ((KeyboardShortcuts.Shortcut) -> Bool)? = nil
   ) -> [String: KeyboardShortcuts.Shortcut] {
+    // Resolved here rather than as a default argument: default arguments are
+    // evaluated outside the main actor, where `isTakenBySystem` is unavailable.
+    let isTaken = isTaken ?? { $0.isTakenBySystem }
     var available = digits
       .map { KeyboardShortcuts.Shortcut($0, modifiers: modifiers) }
       .filter { !isTaken($0) }
