@@ -99,6 +99,66 @@ import Testing
     #expect(plan.preferences == ["uses-cjkv-fix": false])
   }
 
+  /// The key of a 1.x successor build: Base64 of the JSON `[sourceID, modeID]`.
+  private func v2Key(_ sourceID: String, _ modeID: String?) throws -> String {
+    "shortcut.v2." + (try JSONEncoder().encode([sourceID, modeID])).base64EncodedString()
+  }
+
+  @Test func importsSuccessorBuildShortcuts() throws {
+    let japanese = "com.apple.inputmethod.Kotoeri.RomajiTyping.Japanese"
+    let domain: [String: Any] = [
+      try v2Key("com.apple.keylayout.ABC", nil): try masArchive(keyCode: 18, modifiers: .command),
+      try v2Key("com.apple.inputmethod.SCIM.ITABC", "com.apple.inputmethod.SCIM.ITABC"):
+        try masArchive(keyCode: 19, modifiers: .command),
+      try v2Key(japanese, "com.apple.inputmethod.Japanese"): try masArchive(keyCode: 20, modifiers: .command),
+      // Older fixed keys lose to the v2 keys of the same input source.
+      "shortcut.pinyin": try masArchive(keyCode: 18, modifiers: .command),
+      "shortcut.abc": Data(),
+      "shortcut.hiragana": Data(),
+      "launched-for-the-first-time": false,
+    ]
+
+    let plan = Migration.plan(fromLegacyDomain: domain)
+
+    #expect(plan.shortcuts == [
+      "com-apple-keylayout-ABC": .init(.one, modifiers: .command),
+      "com-apple-inputmethod-SCIM-ITABC": .init(.two, modifiers: .command),
+      "com-apple-inputmethod-Kotoeri-RomajiTyping-Japanese": .init(.three, modifiers: .command),
+    ])
+    #expect(plan.preferences.isEmpty)
+  }
+
+  @Test func successorBuildFixedKeysImportWithoutV2Keys() throws {
+    let domain: [String: Any] = [
+      "shortcut.hiragana": try masArchive(keyCode: 4, modifiers: .control),
+      // Kawa 1.x's key for the same source loses to the successor's.
+      "com-apple-inputmethod-Kotoeri-RomajiTyping-Japanese": try masArchive(keyCode: 5, modifiers: .control),
+    ]
+
+    let plan = Migration.plan(fromLegacyDomain: domain)
+
+    #expect(plan.shortcuts == ["com-apple-inputmethod-Kotoeri-RomajiTyping-Japanese": .init(.h, modifiers: .control)])
+  }
+
+  @Test func clearedSuccessorBuildShortcutImportsNothing() throws {
+    let domain: [String: Any] = [
+      try v2Key("com.apple.keylayout.ABC", nil): Data(),
+      "shortcut.abc": try masArchive(keyCode: 18, modifiers: .command),
+      "com-apple-keylayout-ABC": try masArchive(keyCode: 18, modifiers: .command),
+    ]
+
+    #expect(Migration.plan(fromLegacyDomain: domain).shortcuts.isEmpty)
+  }
+
+  @Test func ignoresUnknownSuccessorBuildKeys() throws {
+    let domain: [String: Any] = [
+      "shortcut.v2.not-base64": try masArchive(keyCode: 18, modifiers: .command),
+      "shortcut.unknown": try masArchive(keyCode: 18, modifiers: .command),
+    ]
+
+    #expect(Migration.plan(fromLegacyDomain: domain).shortcuts.isEmpty)
+  }
+
   @Test func emptyDomainImportsNothing() {
     #expect(Migration.plan(fromLegacyDomain: [:]) == Migration.Plan())
   }

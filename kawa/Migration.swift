@@ -7,6 +7,8 @@ import KeyboardShortcuts
 /// - Kawa 1.x stored shortcuts with MASShortcut (an `NSKeyedArchiver` archive
 ///   under the input source ID with dots replaced by dashes) and had a
 ///   "show-notification" preference.
+/// - Builds of a 1.x successor stored MASShortcut archives under other keys;
+///   see `masShortcutName(forKey:)`.
 /// - Development builds of Kawa 2.0 stored shortcuts with KeyboardShortcuts
 ///   and used the current preference keys.
 ///
@@ -43,12 +45,29 @@ enum Migration {
   static func plan(fromLegacyDomain domain: [String: Any], existingKeys: Set<String> = []) -> Plan {
     var plan = Plan()
 
-    // Kawa 1.x shortcuts first, so 2.0 development build shortcuts win.
+    // MASShortcut archives, oldest scheme first so newer ones win. A stored
+    // but empty value means the shortcut was cleared: it still wins, and
+    // imports nothing.
+    var masShortcuts: [String: (priority: Int, shortcut: KeyboardShortcuts.Shortcut?)] = [:]
     for (key, value) in domain where !key.hasPrefix(keyboardShortcutsPrefix) {
-      if let shortcut = masShortcut(from: value) {
-        plan.shortcuts[key] = shortcut
+      guard let (name, priority) = masShortcutName(forKey: key) else {
+        continue
       }
+      let shortcut = masShortcut(from: value)
+      // Kawa 1.x keys hold nothing but shortcuts; skip its other preferences.
+      if priority == 0 && shortcut == nil {
+        continue
+      }
+      if let existing = masShortcuts[name], existing.priority >= priority {
+        continue
+      }
+      masShortcuts[name] = (priority, shortcut)
     }
+    for (name, entry) in masShortcuts {
+      plan.shortcuts[name] = entry.shortcut
+    }
+
+    // Then 2.0 development build shortcuts, which win.
     for (key, value) in domain where key.hasPrefix(keyboardShortcutsPrefix) {
       if let shortcut = keyboardShortcut(from: value) {
         plan.shortcuts[String(key.dropFirst(keyboardShortcutsPrefix.count))] = shortcut
@@ -79,6 +98,44 @@ enum Migration {
   }
 
   private static let keyboardShortcutsPrefix = "KeyboardShortcuts_"
+
+  private static let masV2Prefix = "shortcut.v2."
+
+  /// Input source IDs of the fixed keys of early builds of the 1.x successor.
+  private static let masPresetIDs = [
+    "shortcut.abc": "com.apple.keylayout.ABC",
+    "shortcut.pinyin": "com.apple.inputmethod.SCIM.ITABC",
+    "shortcut.hiragana": "com.apple.inputmethod.Kotoeri.RomajiTyping.Japanese",
+  ]
+
+  /// The shortcut name a MASShortcut key maps to, and the priority of its
+  /// scheme (higher wins), or `nil` if the key is not a shortcut:
+  ///
+  /// 0. Kawa 1.x: the input source ID with dots replaced by dashes, which is
+  ///    already the current shortcut name.
+  /// 1. Builds of the 1.x successor on the `codex/apple-silicon-input-switching`
+  ///    branch, first: `shortcut.abc`, `shortcut.pinyin`, `shortcut.hiragana`.
+  /// 2. Those builds, later: `shortcut.v2.` followed by the Base64 of the
+  ///    JSON array `[sourceID, modeID]` (`modeID` may be `null`).
+  static func masShortcutName(forKey key: String) -> (name: String, priority: Int)? {
+    if key.hasPrefix(masV2Prefix) {
+      guard
+        let data = Data(base64Encoded: String(key.dropFirst(masV2Prefix.count))),
+        let identity = try? JSONDecoder().decode([String?].self, from: data),
+        let sourceID = identity.first ?? nil
+      else {
+        return nil
+      }
+      return (InputSource.shortcutName(forID: sourceID).rawValue, 2)
+    }
+    if let sourceID = masPresetIDs[key] {
+      return (InputSource.shortcutName(forID: sourceID).rawValue, 1)
+    }
+    if key.hasPrefix("shortcut.") {
+      return nil
+    }
+    return (key, 0)
+  }
 
   private static let carriedOverPreferenceKeys = [
     Preferences.Key.shortcutsEnabled,
