@@ -22,23 +22,42 @@ delete the old `Kawa.app`.
 
 ## Features
 
+**Switch the way you like**
+
 * A global shortcut for each input source, switching to it directly
-* Or tap a modifier key on its own, e.g. left ⌘ for English and right ⌘ for
-  Japanese (needs Accessibility access)
-* One shortcut to cycle through the input sources you choose
-* Automatic switching per app, e.g. English in Terminal, Chinese in WeChat
-* Menu bar menu listing your input sources, with the current one checked
-* A small on-screen indicator showing the input source you switched to
-* Reliable switching to Chinese, Japanese, Korean and Vietnamese input methods
-  (see below)
-* Launch at login
-* Menu bar item can show the current input source (icon or name)
-* VoiceOver support
+* Tap a modifier key on its own, e.g. left ⌘ for English and right ⌘ for
+  Japanese (see below)
+* One shortcut or modifier key to cycle through the input sources you choose
+* Automatic switching per app, e.g. English in Terminal and Chinese in WeChat
+* The menu bar menu, listing your input sources and their shortcuts
+
+**Stay oriented**
+
+* The menu bar item can show the current input source's icon or name
+* A small on-screen indicator shows the input source you switched to
+* VoiceOver announces the new input source
+
+**Works reliably**
+
+* Chinese, Japanese, Korean and Vietnamese input methods take effect right
+  away (see below)
+* Quick start with suggested shortcuts, launch at login, a switch to pause
+  everything
 
 Available in English, 简体中文, 繁體中文, 日本語, 한국어, Deutsch, Français,
 Español, Italiano, Português (Brasil) and Русский.
 
 Requires macOS 13 Ventura or later.
+
+## Modifier keys and Accessibility access
+
+To tell a tap of ⌘ from a shortcut such as ⌘C, Kawa has to see key presses,
+which macOS only allows with Accessibility access (System Settings › Privacy &
+Security › Accessibility). Kawa asks for it only when you use the Modifier
+Keys tab, and never stores or sends key presses.
+
+If modifier keys stop working after updating Kawa, remove Kawa from that list
+and add it again: macOS ties the permission to the exact app build.
 
 ## Chinese, Japanese, Korean and Vietnamese input methods
 
