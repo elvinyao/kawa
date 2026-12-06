@@ -1,0 +1,273 @@
+name: Release
+
+# Push a tag such as v2.0.0 to build, test, sign, notarize and publish a
+# GitHub Release with Kawa.dmg and Kawa.zip. See RELEASING.md.
+#
+# Run it by hand (Actions › Release › Run workflow) to build the packages
+# without publishing anything; they are attached to the run as an artifact.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to build, e.g. 2.0.0 (packages only, nothing is published)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      # Signing and notarization are optional: without these secrets the app
+      # is ad-hoc signed and the release notes say how to open it.
+      HAS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 != '' }}
+      HAS_NOTARY_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set paths
+        run: |
+          {
+            echo "ARCHIVE=$RUNNER_TEMP/Kawa.xcarchive"
+            echo "EXPORT=$RUNNER_TEMP/export"
+            echo "DIST=$RUNNER_TEMP/dist"
+            echo "KEYCHAIN=$RUNNER_TEMP/signing.keychain-db"
+            echo "NOTARY_KEY=$RUNNER_TEMP/AuthKey.p8"
+          } >> "$GITHUB_ENV"
+
+      - name: Determine version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            version="${GITHUB_REF_NAME#v}"
+            publish=true
+          else
+            version="${INPUT_VERSION#v}"
+            publish=false
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::'$version' is not a version like 2.0.0 or 2.1.0-beta.1"
+            exit 1
+          fi
+          {
+            echo "version=$version"
+            # CFBundleShortVersionString must be numbers only.
+            echo "marketing=${version%%-*}"
+            echo "prerelease=$([[ "$version" == *-* ]] && echo true || echo false)"
+            echo "publish=$publish"
+          } >> "$GITHUB_OUTPUT"
+          echo "Version $version (build $GITHUB_RUN_NUMBER), publish: $publish"
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Test
+        run: |
+          status=0
+          xcodebuild \
+            -project kawa.xcodeproj \
+            -scheme kawa \
+            -configuration Debug \
+            -destination 'platform=macOS' \
+            -derivedDataPath "$RUNNER_TEMP/build-test" \
+            CODE_SIGN_IDENTITY=- \
+            test > test.log 2>&1 || status=$?
+          grep -E 'Test run|error:|\*\* TEST' test.log || true
+          if [ "$status" -ne 0 ]; then tail -n 150 test.log; fi
+          exit "$status"
+
+      # https://docs.github.com/en/actions/use-cases-and-examples/deploying/installing-an-apple-certificate-on-macos-runners-for-xcode-development
+      - name: Import signing certificate
+        if: env.HAS_CERTIFICATE == 'true'
+        env:
+          CERTIFICATE_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          certificate="$RUNNER_TEMP/certificate.p12"
+          keychain_password="$(openssl rand -base64 24)"
+          echo -n "$CERTIFICATE_BASE64" | base64 --decode -o "$certificate"
+
+          security create-keychain -p "$keychain_password" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$keychain_password" "$KEYCHAIN"
+          security import "$certificate" -P "$CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$KEYCHAIN" > /dev/null
+          security list-keychain -d user -s "$KEYCHAIN"
+          rm "$certificate"
+
+          identity="$(security find-identity -v -p codesigning "$KEYCHAIN" \
+            | grep -o '"Developer ID Application: .*"' | head -n 1 | tr -d '"')"
+          if [ -z "$identity" ]; then
+            echo "::error::The certificate is not a Developer ID Application certificate"
+            exit 1
+          fi
+          team_id="$(sed -E 's/.*\(([A-Z0-9]{10})\)$/\1/' <<< "$identity")"
+          echo "SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
+          echo "TEAM_ID=$team_id" >> "$GITHUB_ENV"
+          echo "Signing as $identity"
+
+      - name: Archive
+        env:
+          MARKETING_VERSION: ${{ steps.version.outputs.marketing }}
+        run: |
+          args=(
+            -project kawa.xcodeproj
+            -scheme kawa
+            -configuration Release
+            -destination 'generic/platform=macOS'
+            -archivePath "$ARCHIVE"
+            MARKETING_VERSION="$MARKETING_VERSION"
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER"
+          )
+          if [ "$HAS_CERTIFICATE" = true ]; then
+            args+=(
+              CODE_SIGN_STYLE=Manual
+              CODE_SIGN_IDENTITY="$SIGNING_IDENTITY"
+              DEVELOPMENT_TEAM="$TEAM_ID"
+              OTHER_CODE_SIGN_FLAGS="--timestamp --keychain $KEYCHAIN"
+            )
+          else
+            args+=(CODE_SIGN_IDENTITY=-)
+          fi
+          xcodebuild archive "${args[@]}" > archive.log 2>&1 || { tail -n 150 archive.log; exit 1; }
+          grep -E '\*\* ARCHIVE' archive.log
+
+      - name: Export, notarize and package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          NOTARY_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          NOTARY_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          notarize() {
+            local file=$1 result id status
+            result="$(xcrun notarytool submit "$file" \
+              --key "$NOTARY_KEY" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" \
+              --wait --timeout 30m --output-format json)"
+            id="$(jq -r .id <<< "$result")"
+            status="$(jq -r .status <<< "$result")"
+            echo "Notarization of $(basename "$file"): $status ($id)"
+            if [ "$status" != Accepted ]; then
+              xcrun notarytool log "$id" \
+                --key "$NOTARY_KEY" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" || true
+              exit 1
+            fi
+          }
+
+          mkdir -p "$EXPORT" "$DIST"
+          app="$EXPORT/Kawa.app"
+
+          if [ "$HAS_CERTIFICATE" = true ]; then
+            /usr/libexec/PlistBuddy \
+              -c "Add :method string developer-id" \
+              -c "Add :teamID string $TEAM_ID" \
+              -c "Add :signingStyle string manual" \
+              -c "Add :signingCertificate string Developer ID Application" \
+              "$RUNNER_TEMP/ExportOptions.plist"
+            xcodebuild -exportArchive \
+              -archivePath "$ARCHIVE" \
+              -exportPath "$EXPORT" \
+              -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
+          else
+            ditto "$ARCHIVE/Products/Applications/Kawa.app" "$app"
+          fi
+          codesign --verify --deep --strict --verbose=2 "$app"
+
+          notarizing=false
+          if [ "$HAS_CERTIFICATE" = true ] && [ "$HAS_NOTARY_KEY" = true ]; then
+            notarizing=true
+            echo -n "$NOTARY_KEY_BASE64" | base64 --decode -o "$NOTARY_KEY"
+            ditto -c -k --keepParent "$app" "$RUNNER_TEMP/notarize.zip"
+            notarize "$RUNNER_TEMP/notarize.zip"
+            xcrun stapler staple "$app"
+            spctl --assess --type execute --verbose=2 "$app"
+          elif [ "$HAS_CERTIFICATE" = true ]; then
+            echo "::warning::Signed but not notarized: add the App Store Connect API key secrets"
+          fi
+
+          # Kawa.zip: the app alone.
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$DIST/Kawa.zip"
+
+          # Kawa.dmg: the app and a link to Applications to drag it onto.
+          staging="$RUNNER_TEMP/dmg"
+          mkdir -p "$staging"
+          ditto "$app" "$staging/Kawa.app"
+          ln -s /Applications "$staging/Applications"
+          hdiutil create -volname "Kawa $VERSION" -srcfolder "$staging" \
+            -fs HFS+ -format UDZO -ov "$DIST/Kawa.dmg"
+          if [ "$HAS_CERTIFICATE" = true ]; then
+            codesign --sign "$SIGNING_IDENTITY" --timestamp --keychain "$KEYCHAIN" "$DIST/Kawa.dmg"
+          fi
+          if [ "$notarizing" = true ]; then
+            notarize "$DIST/Kawa.dmg"
+            xcrun stapler staple "$DIST/Kawa.dmg"
+          fi
+
+          (cd "$DIST" && shasum -a 256 Kawa.dmg Kawa.zip > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          echo "NOTARIZED=$notarizing" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kawa-${{ steps.version.outputs.version }}
+          path: ${{ env.DIST }}
+
+      - name: Publish release
+        if: steps.version.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          notes="$RUNNER_TEMP/notes.md"
+
+          # The CHANGELOG.md section of this version, e.g. "## 2.0.0 (…)".
+          awk -v version="$VERSION" '
+            /^## / { if (found) exit; found = ($2 == version); next }
+            found
+          ' CHANGELOG.md > "$notes"
+
+          if [ "$NOTARIZED" != true ]; then
+            cat >> "$notes" <<'EOF'
+
+          ---
+
+          This build is not notarized by Apple, so macOS blocks it the first
+          time. After moving Kawa to Applications and trying to open it, click
+          Open Anyway in System Settings › Privacy & Security.
+          EOF
+          fi
+
+          flags=(--title "Kawa $VERSION")
+          if [ -s "$notes" ]; then
+            flags+=(--notes-file "$notes")
+          else
+            flags+=(--generate-notes)
+          fi
+          if [ "$PRERELEASE" = true ]; then
+            flags+=(--prerelease)
+          fi
+
+          if gh release view "$tag" > /dev/null 2>&1; then
+            # Re-run of the same tag: replace the files.
+            gh release upload "$tag" "$DIST"/* --clobber
+          else
+            gh release create "$tag" "$DIST"/* --verify-tag "${flags[@]}"
+          fi
+
+      - name: Clean up signing files
+        if: always()
+        run: |
+          if [ -f "$KEYCHAIN" ]; then security delete-keychain "$KEYCHAIN"; fi
+          rm -f "$NOTARY_KEY"
