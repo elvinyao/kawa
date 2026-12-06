@@ -125,7 +125,7 @@ private struct ShortcutRow: View {
       Spacer(minLength: 12)
 
       // Wide enough for the longest placeholder ("Enregistrer le raccourci").
-      KeyboardShortcuts.Recorder(for: source.shortcutName, onChange: onChange)
+      ShortcutRecorder(name: source.shortcutName, onChange: onChange)
         .frame(width: 190)
     }
     .padding(.horizontal, 12)
@@ -148,5 +148,41 @@ private struct SourceIcon: View {
       }
     }
     .frame(width: 20, height: 20)
+  }
+}
+
+/// KeyboardShortcuts' recorder field, allowed to grow wider than its fixed
+/// intrinsic width so translated placeholders aren't clipped.
+private struct ShortcutRecorder: NSViewRepresentable {
+  let name: KeyboardShortcuts.Name
+  let onChange: (KeyboardShortcuts.Shortcut?) -> Void
+
+  final class Coordinator {
+    var onChange: (KeyboardShortcuts.Shortcut?) -> Void
+
+    init(onChange: @escaping (KeyboardShortcuts.Shortcut?) -> Void) {
+      self.onChange = onChange
+    }
+  }
+
+  func makeCoordinator() -> Coordinator {
+    Coordinator(onChange: onChange)
+  }
+
+  func makeNSView(context: Context) -> KeyboardShortcuts.RecorderCocoa {
+    let coordinator = context.coordinator
+    let recorder = KeyboardShortcuts.RecorderCocoa(for: name) { shortcut in
+      coordinator.onChange(shortcut)
+    }
+    recorder.setContentHuggingPriority(.defaultLow, for: .horizontal)
+    recorder.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    return recorder
+  }
+
+  func updateNSView(_ recorder: KeyboardShortcuts.RecorderCocoa, context: Context) {
+    context.coordinator.onChange = onChange
+    if recorder.shortcutName != name {
+      recorder.shortcutName = name
+    }
   }
 }
