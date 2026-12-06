@@ -33,7 +33,8 @@ delete the old `Kawa.app`.
 
 **Stay oriented**
 
-* The menu bar item can show the current input source's icon or name
+* The menu bar item shows the Kawa icon, or the current input source's icon
+  or name
 * A small on-screen indicator shows the input source you switched to
 * VoiceOver announces the new input source
 

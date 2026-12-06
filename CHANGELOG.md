@@ -4,14 +4,16 @@
   elvinyao/kawa. Shortcuts and settings are imported from Kawa 1.x on first
   launch, and you are offered to quit the old version if it is running
 * Require macOS 13 or later
-* New app icon and menu bar icon
+* New app icon in the Liquid Glass style, based on the original, with dark,
+  clear and tinted variants
 * Tap a modifier key (left or right Command, Option or Shift) on its own to
   switch to an input source; needs Accessibility access
 * Switch input sources automatically per app (e.g. English in Terminal)
 * One shortcut (or modifier key) to cycle through chosen input sources
 * Quick start: one click assigns suggested shortcuts (⌃⌥1, ⌃⌥2, …), skipping
   ones macOS already uses
-* The menu bar item can show the current input source's icon or name
+* The menu bar item shows the Kawa icon, or optionally the current input
+  source's icon or name
 * VoiceOver: announce the input source after switching, label shortcut
   fields; respect Reduce Motion
 * Shortcuts now work from launch; before, they were only bound once the

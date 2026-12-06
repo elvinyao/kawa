@@ -28,7 +28,7 @@ enum Preferences {
     defaults.register(defaults: [
       Key.shortcutsEnabled: true,
       Key.showsMenuBarIcon: true,
-      Key.menuBarStyle: MenuBarStyle.sourceIcon.rawValue,
+      Key.menuBarStyle: MenuBarStyle.appIcon.rawValue,
       Key.showsIndicator: true,
       Key.usesCJKVFix: true,
     ])
@@ -44,7 +44,7 @@ enum Preferences {
   }
 
   static var menuBarStyle: MenuBarStyle {
-    defaults.string(forKey: Key.menuBarStyle).flatMap(MenuBarStyle.init(rawValue:)) ?? .sourceIcon
+    defaults.string(forKey: Key.menuBarStyle).flatMap(MenuBarStyle.init(rawValue:)) ?? .appIcon
   }
 
   /// Input source ID to switch to, keyed by `ModifierKey` raw value.

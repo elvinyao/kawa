@@ -3,7 +3,7 @@ import SwiftUI
 struct GeneralSettingsView: View {
   @AppStorage(Preferences.Key.shortcutsEnabled) private var shortcutsEnabled = true
   @AppStorage(Preferences.Key.showsMenuBarIcon) private var showsMenuBarIcon = true
-  @AppStorage(Preferences.Key.menuBarStyle) private var menuBarStyle = MenuBarStyle.sourceIcon
+  @AppStorage(Preferences.Key.menuBarStyle) private var menuBarStyle = MenuBarStyle.appIcon
   @AppStorage(Preferences.Key.showsIndicator) private var showsIndicator = true
   @AppStorage(Preferences.Key.usesCJKVFix) private var usesCJKVFix = true
   @StateObject private var loginItem = LoginItem()
