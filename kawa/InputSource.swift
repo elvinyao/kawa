@@ -91,8 +91,13 @@ private nonisolated extension InputSource {
       }
     }
 
-    if let iconRef = TISGetInputSourceProperty(source, kTISPropertyIconRef) {
-      return NSImage(iconRef: OpaquePointer(iconRef))
+    // Some (mostly third-party) input methods only provide a legacy IconRef,
+    // which can only be converted with deprecated API. Use the icon of the
+    // input method's bundle instead; the UI falls back to a generic keyboard
+    // symbol when there is none.
+    if let bundleID: String = source.property(kTISPropertyBundleID),
+       let bundleURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
+      return NSWorkspace.shared.icon(forFile: bundleURL.path)
     }
 
     return nil
