@@ -74,49 +74,55 @@ final class InputSourceStore: NSObject, ObservableObject {
   }
 }
 
-/// Briefly moves keyboard focus to an invisible window owned by Kawa and then
-/// hands it back to the previously active app. The focus change makes the
-/// text input system pick up the newly selected CJKV input method.
+/// Briefly moves keyboard focus to an invisible panel owned by Kawa and then
+/// back. The focus change makes the text input system pick up the newly
+/// selected CJKV input method.
+///
+/// The panel is non-activating: it takes keyboard focus while the other app
+/// stays active, so the menu bar and the app's windows don't change. Activating
+/// Kawa instead made the menu bar redraw, which looked like a flicker.
 final class FocusBouncer {
   private var isBouncing = false
 
-  private lazy var window: NSWindow = {
-    let window = KeyableWindow(
+  private lazy var panel: NSPanel = {
+    let panel = KeyablePanel(
       contentRect: NSRect(x: 0, y: 0, width: 1, height: 1),
-      styleMask: [.borderless],
+      styleMask: [.borderless, .nonactivatingPanel],
       backing: .buffered,
       defer: true
     )
-    window.isOpaque = false
-    window.backgroundColor = .clear
-    window.ignoresMouseEvents = true
-    window.isReleasedWhenClosed = false
-    window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
-    return window
+    panel.isOpaque = false
+    panel.backgroundColor = .clear
+    panel.alphaValue = 0
+    panel.hasShadow = false
+    panel.ignoresMouseEvents = true
+    panel.isReleasedWhenClosed = false
+    panel.hidesOnDeactivate = false
+    panel.becomesKeyOnlyIfNeeded = false
+    panel.level = .statusBar
+    panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
+    return panel
   }()
 
   func bounce() {
     guard
       !isBouncing,
-      let previousApp = NSWorkspace.shared.frontmostApplication,
-      previousApp != NSRunningApplication.current
+      NSWorkspace.shared.frontmostApplication != NSRunningApplication.current
     else {
       return
     }
     isBouncing = true
 
-    Activation.activateSelf()
-    window.makeKeyAndOrderFront(nil)
+    panel.makeKeyAndOrderFront(nil)
 
     Task { [weak self] in
       try? await Task.sleep(for: .milliseconds(40))
-      self?.window.orderOut(nil)
-      Activation.activate(previousApp)
+      self?.panel.orderOut(nil)
       self?.isBouncing = false
     }
   }
 
-  private final class KeyableWindow: NSWindow {
+  private final class KeyablePanel: NSPanel {
     override var canBecomeKey: Bool { true }
   }
 }
