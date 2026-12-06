@@ -10,11 +10,27 @@
 		7A3F1E2B2E9C4A0100D1B004 /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = 7A3F1E2B2E9C4A0100D1B003 /* KeyboardShortcuts */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		7A3F1E2B2E9C4A0100D1B017 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CC6D8EC01B654099005682C0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CC6D8EC71B654099005682C0;
+			remoteInfo = kawa;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		CC6D8EC81B654099005682C0 /* Kawa.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kawa.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A3F1E2B2E9C4A0100D1B010 /* KawaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KawaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		7A3F1E2B2E9C4A0100D1B011 /* KawaTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = KawaTests;
+			sourceTree = "<group>";
+		};
 		7A3F1E2B2E9C4A0100D1B001 /* kawa */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = kawa;
@@ -31,6 +47,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7A3F1E2B2E9C4A0100D1B014 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -38,6 +61,7 @@
 			isa = PBXGroup;
 			children = (
 				7A3F1E2B2E9C4A0100D1B001 /* kawa */,
+				7A3F1E2B2E9C4A0100D1B011 /* KawaTests */,
 				CC6D8EC91B654099005682C0 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -46,6 +70,7 @@
 			isa = PBXGroup;
 			children = (
 				CC6D8EC81B654099005682C0 /* Kawa.app */,
+				7A3F1E2B2E9C4A0100D1B010 /* KawaTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -76,6 +101,27 @@
 			productReference = CC6D8EC81B654099005682C0 /* Kawa.app */;
 			productType = "com.apple.product-type.application";
 		};
+		7A3F1E2B2E9C4A0100D1B012 /* KawaTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A3F1E2B2E9C4A0100D1B018 /* Build configuration list for PBXNativeTarget "KawaTests" */;
+			buildPhases = (
+				7A3F1E2B2E9C4A0100D1B013 /* Sources */,
+				7A3F1E2B2E9C4A0100D1B014 /* Frameworks */,
+				7A3F1E2B2E9C4A0100D1B015 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7A3F1E2B2E9C4A0100D1B016 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7A3F1E2B2E9C4A0100D1B011 /* KawaTests */,
+			);
+			name = KawaTests;
+			productName = KawaTests;
+			productReference = 7A3F1E2B2E9C4A0100D1B010 /* KawaTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -88,6 +134,10 @@
 				TargetAttributes = {
 					CC6D8EC71B654099005682C0 = {
 						CreatedOnToolsVersion = 6.4;
+					};
+					7A3F1E2B2E9C4A0100D1B012 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = CC6D8EC71B654099005682C0;
 					};
 				};
 			};
@@ -119,12 +169,20 @@
 			projectRoot = "";
 			targets = (
 				CC6D8EC71B654099005682C0 /* kawa */,
+				7A3F1E2B2E9C4A0100D1B012 /* KawaTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		CC6D8EC61B654099005682C0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A3F1E2B2E9C4A0100D1B015 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -141,7 +199,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7A3F1E2B2E9C4A0100D1B013 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7A3F1E2B2E9C4A0100D1B016 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CC6D8EC71B654099005682C0 /* kawa */;
+			targetProxy = 7A3F1E2B2E9C4A0100D1B017 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		CC6D8EE21B654099005682C0 /* Debug */ = {
@@ -256,7 +329,6 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
-				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Kawa;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
@@ -304,6 +376,42 @@
 			};
 			name = Release;
 		};
+		7A3F1E2B2E9C4A0100D1B019 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.elvinyao.kawa.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Kawa.app/Contents/MacOS/Kawa";
+			};
+			name = Debug;
+		};
+		7A3F1E2B2E9C4A0100D1B01A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.elvinyao.kawa.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Kawa.app/Contents/MacOS/Kawa";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -321,6 +429,15 @@
 			buildConfigurations = (
 				CC6D8EE51B654099005682C0 /* Debug */,
 				CC6D8EE61B654099005682C0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7A3F1E2B2E9C4A0100D1B018 /* Build configuration list for PBXNativeTarget "KawaTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A3F1E2B2E9C4A0100D1B019 /* Debug */,
+				7A3F1E2B2E9C4A0100D1B01A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

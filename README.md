@@ -56,6 +56,12 @@ Dependencies are managed with Swift Package Manager and resolved by Xcode
 automatically. The only dependency is
 [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts).
 
+Run the unit tests with ⌘U in Xcode, or:
+
+```bash
+$ xcodebuild -project kawa.xcodeproj -scheme kawa -destination 'platform=macOS' test
+```
+
 Source files live in `kawa/`. The Xcode project syncs with that folder, so new
 files are picked up without editing the project.
 

@@ -24,10 +24,10 @@ nonisolated struct InputSource: Identifiable, Equatable {
     self.name = tisInputSource.property(kTISPropertyLocalizedName) ?? id
     self.icon = Self.loadIcon(of: tisInputSource)
 
-    let type: String? = tisInputSource.property(kTISPropertyInputSourceType)
-    let languages: [String] = tisInputSource.property(kTISPropertyInputSourceLanguages) ?? []
-    let isLayout = type == (kTISTypeKeyboardLayout as String)
-    self.isCJKVInputMethod = !isLayout && languages.first.map(Self.isCJKVLanguage) == true
+    self.isCJKVInputMethod = Self.isCJKVInputMethod(
+      type: tisInputSource.property(kTISPropertyInputSourceType),
+      languages: tisInputSource.property(kTISPropertyInputSourceLanguages) ?? []
+    )
 
     self.tisInputSource = tisInputSource
   }
@@ -48,8 +48,13 @@ nonisolated struct InputSource: Identifiable, Equatable {
     KeyboardShortcuts.Name(id.replacingOccurrences(of: ".", with: "-"))
   }
 
-  private static func isCJKVLanguage(_ language: String) -> Bool {
-    ["ko", "ja", "vi"].contains(language) || language.hasPrefix("zh")
+  /// Keyboard layouts are never affected; input methods are classified by
+  /// their primary language.
+  static func isCJKVInputMethod(type: String?, languages: [String]) -> Bool {
+    guard type != (kTISTypeKeyboardLayout as String), let language = languages.first else {
+      return false
+    }
+    return ["ko", "ja", "vi"].contains(language) || language.hasPrefix("zh")
   }
 }
 
@@ -104,13 +109,15 @@ private nonisolated extension InputSource {
   }
 }
 
-private nonisolated extension URL {
+nonisolated extension URL {
+  /// `icon.png` → `icon@2x.png`
   var retinaImageURL: URL {
     let ext = pathExtension
     let base = deletingPathExtension().lastPathComponent
     return deletingLastPathComponent().appendingPathComponent("\(base)@2x").appendingPathExtension(ext)
   }
 
+  /// `icon.png` → `icon.tiff`
   var tiffImageURL: URL {
     deletingPathExtension().appendingPathExtension("tiff")
   }

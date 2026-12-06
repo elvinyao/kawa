@@ -26,6 +26,21 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
+      - name: Test
+        run: |
+          status=0
+          xcodebuild \
+            -project kawa.xcodeproj \
+            -scheme kawa \
+            -configuration Debug \
+            -destination 'platform=macOS' \
+            -derivedDataPath build-test \
+            CODE_SIGN_IDENTITY=- \
+            test > test.log 2>&1 || status=$?
+          grep -E 'Test |Suite |error:|\*\* TEST' test.log || true
+          if [ "$status" -ne 0 ]; then tail -n 150 test.log; fi
+          exit "$status"
+
       - name: Package
         run: |
           cd build/Build/Products/Release

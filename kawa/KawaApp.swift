@@ -11,6 +11,14 @@ enum KawaApp {
     Preferences.registerDefaults()
 
     let app = NSApplication.shared
+
+    // Unit tests are injected into the app: give them a run loop, but don't
+    // register shortcuts or show any UI.
+    if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+      app.run()
+      return
+    }
+
     let delegate = AppDelegate()
     app.delegate = delegate
     // `NSApplication.delegate` is weak: keep the delegate alive for the whole run.
