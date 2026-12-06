@@ -154,7 +154,7 @@ jobs:
             local file=$1 result id status
             result="$(xcrun notarytool submit "$file" \
               --key "$NOTARY_KEY" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" \
-              --wait --timeout 30m --output-format json)"
+              --wait --timeout 30m --output-format json)" || true
             id="$(jq -r .id <<< "$result")"
             status="$(jq -r .status <<< "$result")"
             echo "Notarization of $(basename "$file"): $status ($id)"
