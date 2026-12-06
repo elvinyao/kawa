@@ -5,6 +5,7 @@ import SwiftUI
 struct ShortcutsSettingsView: View {
   @ObservedObject var store: InputSourceStore
   @State private var isConfirmingClearAll = false
+  @State private var hasShortcuts = false
 
   private let rowHeight: CGFloat = 40
   private let maxVisibleRows = 8
@@ -24,9 +25,13 @@ struct ShortcutsSettingsView: View {
         Button("Clear All…") {
           isConfirmingClearAll = true
         }
-        .disabled(store.sources.isEmpty)
+        .disabled(!hasShortcuts)
       }
       .padding(.top, 14)
+    }
+    .onAppear(perform: updateHasShortcuts)
+    .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+      updateHasShortcuts()
     }
     .alert("Clear all shortcuts?", isPresented: $isConfirmingClearAll) {
       Button("Clear All", role: .destructive) {
@@ -36,6 +41,10 @@ struct ShortcutsSettingsView: View {
     } message: {
       Text("The shortcuts of all input sources will be removed.")
     }
+  }
+
+  private func updateHasShortcuts() {
+    hasShortcuts = !KeyboardShortcuts.storedNames.isEmpty
   }
 
   // MARK: List

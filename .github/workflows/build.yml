@@ -77,8 +77,12 @@ jobs:
           shoot shortcuts-light shortcuts
           shoot general-light general
           shoot about-light about
-          shoot shortcuts-dark shortcuts -AppleInterfaceStyle Dark
-          shoot general-dark general -AppleInterfaceStyle Dark
+          if osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true'; then
+            shoot shortcuts-dark shortcuts
+            shoot general-dark general
+            shoot about-dark about
+            osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to false' || true
+          fi
           shoot shortcuts-zh shortcuts -AppleLanguages '(zh-Hans)'
           shoot general-zh general -AppleLanguages '(zh-Hans)'
           pkill -x Kawa || true
