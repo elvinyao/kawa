@@ -226,7 +226,8 @@ private struct AppRuleRow: View {
         }
       }
       .labelsHidden()
-      .frame(width: 190)
+      .fixedSize()
+      .frame(width: 190, alignment: .trailing)
     }
     .padding(.horizontal, 12)
     .background(isSelected ? Color.accentColor.opacity(0.12) : .clear)

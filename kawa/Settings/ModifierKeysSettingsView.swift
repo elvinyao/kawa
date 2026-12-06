@@ -100,7 +100,8 @@ private struct ModifierKeyRow: View {
         }
       }
       .labelsHidden()
-      .frame(width: 190)
+      .fixedSize()
+      .frame(width: 190, alignment: .trailing)
     }
     .padding(.horizontal, 12)
   }
