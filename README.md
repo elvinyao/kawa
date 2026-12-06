@@ -23,33 +23,41 @@ The prebuilt binaries can be found in [Releases](https://github.com/utatti/kawa/
 
 Unzip `Kawa.zip` and move `Kawa.app` to `Applications`.
 
-## Caveats
+## Features
 
-### CJKV input sources
+* A global shortcut for each input source, switching to it directly
+* Menu bar menu listing your input sources, with the current one checked
+* A small on-screen indicator showing the input source you switched to
+* Reliable switching to Chinese, Japanese, Korean and Vietnamese input methods
+  (see below)
+* Launch at login
 
-There is a known bug in the macOS's Carbon library that switching keyboard
-layouts using `TISSelectInputSource` doesn't work well with complex input
-sources like [CJKV](https://en.wikipedia.org/wiki/CJK_characters).
+Requires macOS 13 Ventura or later.
+
+## Chinese, Japanese, Korean and Vietnamese input methods
+
+macOS has a long-standing bug: when an app selects a CJKV input method with
+`TISSelectInputSource`, the menu bar shows the new input method but the focused
+text field keeps using the previous one until the focus changes.
+
+Kawa works around this by moving focus to an invisible window and straight
+back. You can turn this off in Settings if it causes problems.
 
 ## Development
 
-We use [Carthage](https://github.com/Carthage/Carthage) as a dependency manager.
-You can find the latest releases of Carthage [here](https://github.com/Carthage/Carthage/releases),
-or just install it with [Homebrew](http://brew.sh).
+Requirements: Xcode 26 or later.
 
 ```bash
-$ brew update
-$ brew install carthage
+$ git clone https://github.com/elvinyao/kawa.git
+$ open kawa/kawa.xcodeproj
 ```
 
-To clone the Git repository of Kawa and install dependencies:
+Dependencies are managed with Swift Package Manager and resolved by Xcode
+automatically. The only dependency is
+[KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts).
 
-```bash
-$ git clone git@github.com:utatti/kawa.git
-$ carthage bootstrap
-```
-
-After dependency installation, open the project with Xcode.
+Source files live in `kawa/`. The Xcode project syncs with that folder, so new
+files are picked up without editing the project.
 
 ## License
 

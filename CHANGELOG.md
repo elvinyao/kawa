@@ -1,3 +1,20 @@
+## 2.0.0 (Unreleased)
+
+* Require macOS 13 or later
+* Shortcuts now work from launch; before, they were only bound once the
+  settings window had been opened
+* Fix shortcuts switching to the wrong input source when the list scrolled
+* Fix the settings window not opening on first launch
+* Restore reliable switching to CJKV input methods (can be turned off)
+* New SwiftUI settings window
+* Menu bar menu lists input sources and their shortcuts
+* Replace notifications with a lightweight on-screen indicator
+* Add launch at login
+* Refresh the input source list when sources are added or removed in System Settings
+* Prevent assigning the same shortcut to two input sources
+* Replace Carthage and MASShortcut with Swift Package Manager and KeyboardShortcuts;
+  existing shortcuts are migrated automatically
+
 ## 1.1.0 (10 Nov 2017)
 
 * Remove previous notifications on new one (#17)

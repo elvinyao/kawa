@@ -1,32 +1,105 @@
-import Cocoa
+import AppKit
+import Combine
 
-@NSApplicationMain
-class AppDelegate: NSObject, NSApplicationDelegate {
-  let statusBar = StatusBar.shared
+final class AppDelegate: NSObject, NSApplicationDelegate {
+  private let store = InputSourceStore()
+  private let shortcuts = ShortcutManager()
+  private var statusMenu: StatusMenuController?
+  private lazy var settingsWindow = SettingsWindowController(store: store)
+  private var sourcesSubscription: AnyCancellable?
 
-  var justLaunched: Bool = true
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    Preferences.registerDefaults()
+    Preferences.migrateLegacyPreferences()
+    LegacyShortcutMigration.migrateIfNeeded()
 
-  func applicationDidFinishLaunching(_ aNotification: Notification) {
-    if PermanentStorage.launchedForTheFirstTime {
-      PermanentStorage.launchedForTheFirstTime = false
+    NSApp.mainMenu = MainMenu.make(settingsTarget: self)
+
+    statusMenu = StatusMenuController(
+      store: store,
+      onSelect: { [weak self] source in self?.switchTo(source) },
+      onOpenSettings: { [weak self] in self?.showSettings() }
+    )
+
+    // Shortcuts are bound here, at launch, for every enabled input source –
+    // independently of whether the settings window has ever been opened.
+    shortcuts.onTrigger = { [weak self] sourceID in
+      guard let self, let source = store.source(withID: sourceID) else { return }
+      switchTo(source)
+    }
+    sourcesSubscription = store.$sources.sink { [weak self] sources in
+      self?.shortcuts.sync(with: sources)
+    }
+
+    if Preferences.consumeFirstLaunch() {
+      showSettings()
     }
   }
 
-  func applicationDidBecomeActive(_ notification: Notification) {
-    if !justLaunched || PermanentStorage.launchedForTheFirstTime {
-      showPreferences()
-    }
-
-    if justLaunched {
-      justLaunched = false
-    }
+  /// Launching Kawa again while it is already running (from Finder, Spotlight,
+  /// Launchpad, …) opens the settings window.
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+    showSettings()
+    return false
   }
 
-  @IBAction func showPreferences(_ sender: AnyObject? = nil) {
-    MainWindowController.shared.showAndActivate(self)
+  @objc func showSettings() {
+    settingsWindow.show()
   }
 
-  @IBAction func hidePreferences(_ sender: AnyObject?) {
-    MainWindowController.shared.close()
+  private func switchTo(_ source: InputSource) {
+    store.select(source)
+
+    if Preferences.showsIndicator {
+      HUDController.shared.show(source)
+    }
+  }
+}
+
+/// A minimal main menu. Kawa is a menu bar app, so this menu is never shown,
+/// but it provides the standard key equivalents (⌘, ⌘W ⌘Q and text editing)
+/// while the settings window is focused.
+enum MainMenu {
+  static func make(settingsTarget: AppDelegate) -> NSMenu {
+    let mainMenu = NSMenu()
+
+    let appMenu = NSMenu()
+    appMenu.addItem(
+      withTitle: String(localized: "About Kawa"),
+      action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
+      keyEquivalent: ""
+    )
+    appMenu.addItem(.separator())
+    let settingsItem = appMenu.addItem(
+      withTitle: String(localized: "Settings…"),
+      action: #selector(AppDelegate.showSettings),
+      keyEquivalent: ","
+    )
+    settingsItem.target = settingsTarget
+    appMenu.addItem(.separator())
+    appMenu.addItem(
+      withTitle: String(localized: "Close Window"),
+      action: #selector(NSWindow.performClose(_:)),
+      keyEquivalent: "w"
+    )
+    appMenu.addItem(
+      withTitle: String(localized: "Quit Kawa"),
+      action: #selector(NSApplication.terminate(_:)),
+      keyEquivalent: "q"
+    )
+    let appMenuItem = NSMenuItem()
+    appMenuItem.submenu = appMenu
+    mainMenu.addItem(appMenuItem)
+
+    let editMenu = NSMenu(title: String(localized: "Edit"))
+    editMenu.addItem(withTitle: String(localized: "Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+    editMenu.addItem(withTitle: String(localized: "Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+    editMenu.addItem(withTitle: String(localized: "Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+    editMenu.addItem(withTitle: String(localized: "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+    let editMenuItem = NSMenuItem()
+    editMenuItem.submenu = editMenu
+    mainMenu.addItem(editMenuItem)
+
+    return mainMenu
   }
 }
