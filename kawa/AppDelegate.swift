@@ -25,6 +25,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     shortcuts.onTrigger = { [weak self] sourceID in
       guard let self, let source = store.source(withID: sourceID) else { return }
       switchTo(source)
+      // The shortcut works in any app: tell VoiceOver users where they are now.
+      Accessibility.announce(source.name)
     }
     sourcesSubscription = store.$sources.sink { [weak self] sources in
       self?.shortcuts.sync(with: sources)

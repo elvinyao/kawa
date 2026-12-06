@@ -8,6 +8,7 @@ struct AboutSettingsView: View {
         Image(nsImage: NSApp.applicationIconImage)
           .resizable()
           .frame(width: 96, height: 96)
+          .accessibilityHidden(true)
 
         Text(verbatim: "Kawa")
           .font(.system(size: 20, weight: .semibold))

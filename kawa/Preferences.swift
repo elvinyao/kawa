@@ -7,6 +7,7 @@ enum Preferences {
   nonisolated enum Key {
     static let shortcutsEnabled = "shortcuts-enabled"
     static let showsMenuBarIcon = "shows-menu-bar-icon"
+    static let menuBarStyle = "menu-bar-style"
     static let showsIndicator = "shows-indicator"
     static let usesCJKVFix = "uses-cjkv-fix"
     static let hasLaunchedBefore = "has-launched-before"
@@ -24,6 +25,7 @@ enum Preferences {
     defaults.register(defaults: [
       Key.shortcutsEnabled: true,
       Key.showsMenuBarIcon: true,
+      Key.menuBarStyle: MenuBarStyle.sourceIcon.rawValue,
       Key.showsIndicator: true,
       Key.usesCJKVFix: true,
     ])
@@ -36,6 +38,10 @@ enum Preferences {
 
   static var showsMenuBarIcon: Bool {
     defaults.bool(forKey: Key.showsMenuBarIcon)
+  }
+
+  static var menuBarStyle: MenuBarStyle {
+    defaults.string(forKey: Key.menuBarStyle).flatMap(MenuBarStyle.init(rawValue:)) ?? .sourceIcon
   }
 
   static var lastSettingsTab: SettingsTab? {
@@ -63,5 +69,22 @@ enum Preferences {
     }
     defaults.set(true, forKey: Key.hasLaunchedBefore)
     return true
+  }
+}
+
+/// What the menu bar item shows.
+enum MenuBarStyle: String, CaseIterable, Identifiable {
+  case appIcon = "app-icon"
+  case sourceIcon = "source-icon"
+  case sourceName = "source-name"
+
+  var id: Self { self }
+
+  var title: String {
+    switch self {
+    case .appIcon: String(localized: "Kawa Icon")
+    case .sourceIcon: String(localized: "Input Source Icon")
+    case .sourceName: String(localized: "Input Source Name")
+    }
   }
 }

@@ -157,7 +157,7 @@ private final class SettingsTabViewController: NSTabViewController {
     frame.size.height += deltaHeight
     frame.origin.x -= deltaWidth / 2
     frame.origin.y -= deltaHeight
-    window.setFrame(frame, display: true, animate: animated)
+    window.setFrame(frame, display: true, animate: animated && !Accessibility.reducesMotion)
   }
 
   private var selectedViewController: NSViewController? {

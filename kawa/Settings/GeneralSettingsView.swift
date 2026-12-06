@@ -3,6 +3,7 @@ import SwiftUI
 struct GeneralSettingsView: View {
   @AppStorage(Preferences.Key.shortcutsEnabled) private var shortcutsEnabled = true
   @AppStorage(Preferences.Key.showsMenuBarIcon) private var showsMenuBarIcon = true
+  @AppStorage(Preferences.Key.menuBarStyle) private var menuBarStyle = MenuBarStyle.sourceIcon
   @AppStorage(Preferences.Key.showsIndicator) private var showsIndicator = true
   @AppStorage(Preferences.Key.usesCJKVFix) private var usesCJKVFix = true
   @StateObject private var loginItem = LoginItem()
@@ -24,11 +25,14 @@ struct GeneralSettingsView: View {
             loginApprovalNotice
           }
         }
-        CheckboxOption(
-          title: "Show in Menu Bar",
-          hint: "When hidden, open Kawa again from Finder or Spotlight to see this window",
-          isOn: $showsMenuBarIcon
-        )
+        VStack(alignment: .leading, spacing: 8) {
+          CheckboxOption(
+            title: "Show in Menu Bar",
+            hint: "When hidden, open Kawa again from Finder or Spotlight to see this window",
+            isOn: $showsMenuBarIcon
+          )
+          menuBarStylePicker
+        }
       }
 
       SectionDivider()
@@ -61,6 +65,18 @@ struct GeneralSettingsView: View {
         .toggleStyle(.switch)
         .labelsHidden()
     }
+  }
+
+  private var menuBarStylePicker: some View {
+    Picker("Display", selection: $menuBarStyle) {
+      ForEach(MenuBarStyle.allCases) { style in
+        Text(verbatim: style.title).tag(style)
+      }
+    }
+    .pickerStyle(.menu)
+    .fixedSize()
+    .padding(.leading, CheckboxOption.titleInset)
+    .disabled(!showsMenuBarIcon)
   }
 
   private var loginApprovalNotice: some View {

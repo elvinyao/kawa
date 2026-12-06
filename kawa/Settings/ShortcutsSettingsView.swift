@@ -37,7 +37,9 @@ struct ShortcutsSettingsView: View {
       Button("Clear All", role: .destructive) {
         KeyboardShortcuts.resetAll()
       }
+      // Return must not clear everything by accident.
       Button("Cancel", role: .cancel) {}
+        .keyboardShortcut(.defaultAction)
     } message: {
       Text("The shortcuts of all input sources will be removed.")
     }
@@ -93,6 +95,7 @@ struct ShortcutsSettingsView: View {
       Image(systemName: "keyboard")
         .font(.system(size: 26, weight: .light))
         .foregroundStyle(.tertiary)
+        .accessibilityHidden(true)
       Text("No Input Sources")
         .font(.system(size: 13, weight: .medium))
       HintText("Add input sources in System Settings to give them shortcuts.")
@@ -111,6 +114,7 @@ private struct ShortcutRow: View {
   var body: some View {
     HStack(spacing: 10) {
       SourceIcon(image: source.icon)
+        .accessibilityHidden(true)
 
       VStack(alignment: .leading, spacing: 1) {
         Text(verbatim: source.name)
@@ -121,14 +125,21 @@ private struct ShortcutRow: View {
             .foregroundStyle(.secondary)
         }
       }
+      // Read as one element: "ABC, Current".
+      .accessibilityElement(children: .combine)
 
       Spacer(minLength: 12)
 
       // Wide enough for the longest placeholder ("Enregistrer le raccourci").
-      ShortcutRecorder(name: source.shortcutName, onChange: onChange)
-        .frame(width: 190)
+      ShortcutRecorder(
+        name: source.shortcutName,
+        accessibilityLabel: String(localized: "Shortcut for \(source.name)"),
+        onChange: onChange
+      )
+      .frame(width: 190)
     }
     .padding(.horizontal, 12)
+    .accessibilityElement(children: .contain)
   }
 }
 
@@ -155,6 +166,8 @@ private struct SourceIcon: View {
 /// intrinsic width so translated placeholders aren't clipped.
 private struct ShortcutRecorder: NSViewRepresentable {
   let name: KeyboardShortcuts.Name
+  /// The recorder's own label is its placeholder; name the input source instead.
+  let accessibilityLabel: String
   let onChange: (KeyboardShortcuts.Shortcut?) -> Void
 
   final class Coordinator {
@@ -176,6 +189,7 @@ private struct ShortcutRecorder: NSViewRepresentable {
     }
     recorder.setContentHuggingPriority(.defaultLow, for: .horizontal)
     recorder.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    recorder.setAccessibilityLabel(accessibilityLabel)
     return recorder
   }
 
@@ -184,5 +198,6 @@ private struct ShortcutRecorder: NSViewRepresentable {
     if recorder.shortcutName != name {
       recorder.shortcutName = name
     }
+    recorder.setAccessibilityLabel(accessibilityLabel)
   }
 }

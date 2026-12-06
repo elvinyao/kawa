@@ -11,7 +11,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
   private let onSelect: (InputSource) -> Void
   private let onOpenSettings: () -> Void
   private let onMenuOpenChange: (Bool) -> Void
-  private var defaultsSubscription: AnyCancellable?
+  private var subscriptions: [AnyCancellable] = []
 
   init(
     store: InputSourceStore,
@@ -25,30 +25,66 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     self.onMenuOpenChange = onMenuOpenChange
     super.init()
 
-    if let button = statusItem.button {
-      let image = NSImage(named: "StatusItemIcon")
-      image?.isTemplate = true
-      button.image = image
-      button.toolTip = "Kawa"
-    }
+    statusItem.button?.setAccessibilityLabel("Kawa")
+    statusItem.button?.imagePosition = .imageOnly
 
     menu.delegate = self
     statusItem.menu = menu
 
-    defaultsSubscription = NotificationCenter.default
-      .publisher(for: UserDefaults.didChangeNotification)
-      .receive(on: RunLoop.main)
-      .sink { [weak self] _ in self?.updateAppearance() }
+    subscriptions = [
+      NotificationCenter.default
+        .publisher(for: UserDefaults.didChangeNotification)
+        .receive(on: RunLoop.main)
+        .sink { [weak self] _ in self?.updateAppearance() },
+      store.$currentSourceID.combineLatest(store.$sources)
+        .receive(on: RunLoop.main)
+        .sink { [weak self] _ in self?.updateAppearance() },
+    ]
     updateAppearance()
   }
 
-  /// Follows the "Show in Menu Bar" and "Enable Kawa" settings.
+  /// Follows the current input source and the "Show in Menu Bar",
+  /// "Display" and "Enable Kawa" settings.
   private func updateAppearance() {
     if statusItem.isVisible != Preferences.showsMenuBarIcon {
       statusItem.isVisible = Preferences.showsMenuBarIcon
     }
-    statusItem.button?.appearsDisabled = !Preferences.shortcutsEnabled
+    guard let button = statusItem.button else { return }
+
+    let current = store.currentSourceID.flatMap(store.source(withID:))
+    let content = StatusItemContent(style: Preferences.menuBarStyle, current: current)
+    if content != displayedContent {
+      displayedContent = content
+      switch content {
+      case .appIcon:
+        statusItem.length = NSStatusItem.squareLength
+        button.title = ""
+        button.image = Self.appIcon
+        button.imagePosition = .imageOnly
+      case let .sourceIcon(_, icon):
+        statusItem.length = NSStatusItem.squareLength
+        button.title = ""
+        button.image = icon
+        button.imagePosition = .imageOnly
+      case let .sourceName(name):
+        statusItem.length = NSStatusItem.variableLength
+        button.image = nil
+        button.title = Self.abbreviated(name)
+        button.imagePosition = .noImage
+      }
+    }
+
+    button.appearsDisabled = !Preferences.shortcutsEnabled
+    button.toolTip = current.map { "Kawa – \($0.name)" } ?? "Kawa"
+    // "Kawa, ABC" or "Kawa, ABC, All shortcuts are paused"
+    let value = [
+      current?.name,
+      Preferences.shortcutsEnabled ? nil : String(localized: "All shortcuts are paused"),
+    ]
+    button.setAccessibilityValue(value.compactMap { $0 }.joined(separator: ", "))
   }
+
+  private var displayedContent: StatusItemContent?
 
   // MARK: NSMenuDelegate
 
@@ -114,5 +150,60 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     let copy = icon.copy() as! NSImage
     copy.size = NSSize(width: 16, height: 16)
     return copy
+  }
+
+  private static let appIcon: NSImage? = {
+    let image = NSImage(named: "StatusItemIcon")
+    image?.isTemplate = true
+    return image
+  }()
+
+  /// Keeps the menu bar item compact. Long names lose their qualifier
+  /// ("Pinyin – Simplified" → "Pinyin", "Zhuyin (Traditional)" → "Zhuyin"),
+  /// then get truncated.
+  static func abbreviated(_ name: String, maxLength: Int = 12) -> String {
+    guard name.count > maxLength else { return name }
+
+    var short = name
+    if let qualifier = name.range(of: #"\s+[-–—]\s+|\s*[(（]"#, options: .regularExpression),
+       qualifier.lowerBound > name.startIndex {
+      short = String(name[..<qualifier.lowerBound])
+    }
+    return short.count > maxLength ? String(short.prefix(maxLength - 1)) + "…" : short
+  }
+}
+
+/// What the menu bar item currently displays, so it is only redrawn when
+/// that changes.
+private enum StatusItemContent: Equatable {
+  case appIcon
+  case sourceIcon(id: String, icon: NSImage)
+  case sourceName(String)
+
+  init(style: MenuBarStyle, current: InputSource?) {
+    switch (style, current) {
+    case (.appIcon, _), (_, nil):
+      self = .appIcon
+    case let (.sourceIcon, source?):
+      if let icon = source.icon {
+        let copy = icon.copy() as! NSImage
+        copy.size = NSSize(width: 16, height: 16)
+        self = .sourceIcon(id: source.id, icon: copy)
+      } else {
+        // Some input methods have no icon.
+        self = .sourceName(source.name)
+      }
+    case let (.sourceName, source?):
+      self = .sourceName(source.name)
+    }
+  }
+
+  static func == (lhs: Self, rhs: Self) -> Bool {
+    switch (lhs, rhs) {
+    case (.appIcon, .appIcon): true
+    case let (.sourceIcon(a, _), .sourceIcon(b, _)): a == b
+    case let (.sourceName(a), .sourceName(b)): a == b
+    default: false
+    }
   }
 }

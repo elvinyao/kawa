@@ -43,3 +43,26 @@ import Testing
     #expect(url.tiffImageURL.path == "/Library/Input Methods/Foo.app/Contents/Resources/icon.tiff")
   }
 }
+
+@Suite struct MenuBarTests {
+  @Test func shortNamesAreKept() {
+    #expect(StatusMenuController.abbreviated("ABC") == "ABC")
+    #expect(StatusMenuController.abbreviated("2-Set Korean") == "2-Set Korean")
+    #expect(StatusMenuController.abbreviated("简体拼音") == "简体拼音")
+  }
+
+  @Test func qualifiersAreDropped() {
+    #expect(StatusMenuController.abbreviated("Pinyin – Simplified") == "Pinyin")
+    #expect(StatusMenuController.abbreviated("Zhuyin (Traditional)") == "Zhuyin")
+    #expect(StatusMenuController.abbreviated("Romaji - Japanese IME") == "Romaji")
+  }
+
+  @Test func longNamesAreTruncated() {
+    #expect(StatusMenuController.abbreviated("Hiragana (Google Japanese Input)") == "Hiragana")
+    #expect(StatusMenuController.abbreviated("Unicode Hex Input") == "Unicode Hex…")
+  }
+
+  @Test func menuBarStyleRawValuesAreStable() {
+    #expect(MenuBarStyle.allCases.map(\.rawValue) == ["app-icon", "source-icon", "source-name"])
+  }
+}

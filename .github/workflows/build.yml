@@ -106,6 +106,16 @@ jobs:
           shoot shortcuts-ru shortcuts -AppleLanguages '(ru)'
           shoot shortcuts-fr shortcuts -AppleLanguages '(fr)'
           shoot about-fr about -AppleLanguages '(fr)'
+
+          # The right end of the menu bar, once per display style.
+          width=$(osascript -e 'tell application "Finder" to get item 3 of (get bounds of window of desktop)' || echo 1440)
+          for style in app-icon source-icon source-name; do
+            pkill -x Kawa || true
+            sleep 1
+            open -n "$APP" --args -has-launched-before YES -menu-bar-style "$style"
+            sleep 3
+            screencapture -x -R"$((width - 420)),0,420,24" "screenshots/menubar-$style.png"
+          done
           pkill -x Kawa || true
 
           # Also print the screenshots into the log (base64), for reviewers
