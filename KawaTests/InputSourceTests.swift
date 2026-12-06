@@ -1,4 +1,5 @@
 import Carbon
+import KeyboardShortcuts
 import Foundation
 import Testing
 @testable import Kawa
@@ -109,5 +110,29 @@ import Testing
   @Test func rulesRoundTripThroughJSON() throws {
     let data = try JSONEncoder().encode(rules)
     #expect(try JSONDecoder().decode([AppRule].self, from: data) == rules)
+  }
+}
+
+@Suite struct SuggestedShortcutsTests {
+  @Test func assignsDigitsInOrder() {
+    let result = SuggestedShortcuts.make(for: ["a", "b", "c"], isTaken: { _ in false })
+    #expect(result["a"] == .init(.one, modifiers: [.control, .option]))
+    #expect(result["b"] == .init(.two, modifiers: [.control, .option]))
+    #expect(result["c"] == .init(.three, modifiers: [.control, .option]))
+  }
+
+  @Test func skipsTakenShortcuts() {
+    let taken = KeyboardShortcuts.Shortcut(.one, modifiers: [.control, .option])
+    let result = SuggestedShortcuts.make(for: ["a", "b"], isTaken: { $0 == taken })
+    #expect(result["a"] == .init(.two, modifiers: [.control, .option]))
+    #expect(result["b"] == .init(.three, modifiers: [.control, .option]))
+  }
+
+  @Test func stopsAfterNine() {
+    let ids = (1...12).map { "source\($0)" }
+    let result = SuggestedShortcuts.make(for: ids, isTaken: { _ in false })
+    #expect(result.count == 9)
+    #expect(result["source10"] == nil)
+    #expect(Set(result.values).count == 9)
   }
 }

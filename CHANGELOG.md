@@ -9,6 +9,8 @@
   switch to an input source; needs Accessibility access
 * Switch input sources automatically per app (e.g. English in Terminal)
 * One shortcut (or modifier key) to cycle through chosen input sources
+* Quick start: one click assigns suggested shortcuts (⌃⌥1, ⌃⌥2, …), skipping
+  ones macOS already uses
 * The menu bar item can show the current input source's icon or name
 * VoiceOver: announce the input source after switching, label shortcut
   fields; respect Reduce Motion

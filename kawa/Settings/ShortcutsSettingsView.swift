@@ -13,8 +13,13 @@ struct ShortcutsSettingsView: View {
 
   var body: some View {
     SettingsPage(width: 440) {
-      HintText("Press a shortcut in any app to switch directly to that input source.")
-        .padding(.bottom, 10)
+      if !hasShortcuts && !store.sources.isEmpty {
+        quickStart
+          .padding(.bottom, 12)
+      } else {
+        HintText("Press a shortcut in any app to switch directly to that input source.")
+          .padding(.bottom, 10)
+      }
 
       sourceList
 
@@ -54,6 +59,41 @@ struct ShortcutsSettingsView: View {
 
   private func updateHasShortcuts() {
     hasShortcuts = !KeyboardShortcuts.storedNames.isEmpty
+  }
+
+  // MARK: Quick start
+
+  /// Shown while no shortcut is set, so a new user can start in one click.
+  private var quickStart: some View {
+    HStack(alignment: .center, spacing: 12) {
+      Image(systemName: "sparkles")
+        .font(.system(size: 20))
+        .foregroundStyle(Color.accentColor)
+        .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: 3) {
+        Text("Give each input source a shortcut")
+          .font(.system(size: 13, weight: .medium))
+        HintText("Click a field and press keys, or start with \(suggestionExample). You can change them any time.")
+      }
+      Spacer(minLength: 8)
+      Button("Use Suggested") {
+        SuggestedShortcuts.apply(to: store.sources)
+      }
+      .keyboardShortcut(.defaultAction)
+    }
+    .padding(12)
+    .background(
+      RoundedRectangle(cornerRadius: 8, style: .continuous)
+        .fill(Color.accentColor.opacity(0.08))
+    )
+    .accessibilityElement(children: .contain)
+  }
+
+  /// "⌃⌥1, ⌃⌥2 …"
+  private var suggestionExample: String {
+    let shortcuts = SuggestedShortcuts.make(for: store.sources.prefix(2).map(\.id))
+    let examples = store.sources.prefix(2).compactMap { shortcuts[$0.id]?.description }
+    return examples.joined(separator: ", ") + " …"
   }
 
   // MARK: List
