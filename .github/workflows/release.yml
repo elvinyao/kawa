@@ -32,7 +32,7 @@ jobs:
       HAS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 != '' }}
       HAS_NOTARY_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Set paths
         run: |
@@ -217,7 +217,7 @@ jobs:
           (cd "$DIST" && shasum -a 256 Kawa.dmg Kawa.zip > SHA256SUMS.txt && cat SHA256SUMS.txt)
           echo "NOTARIZED=$notarizing" >> "$GITHUB_ENV"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Kawa-${{ steps.version.outputs.version }}
           path: ${{ env.DIST }}
