@@ -11,7 +11,7 @@ struct AppsSettingsView: View {
   private let maxVisibleRows = 7
 
   var body: some View {
-    SettingsPage(width: 440) {
+    SettingsPage {
       HintText("Switch to an input source automatically whenever you switch to an app.")
         .padding(.bottom, 10)
 
@@ -207,7 +207,7 @@ private struct AppRuleRow: View {
   @Binding var sourceID: String
 
   var body: some View {
-    let app = AppInfoLookup(bundleID: rule.bundleID)
+    let app = AppInfoLookup.cached(bundleID: rule.bundleID)
     HStack(spacing: 10) {
       Image(nsImage: app.icon)
         .resizable()

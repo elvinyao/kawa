@@ -44,6 +44,20 @@ struct AppInfoLookup {
   let name: String
   let icon: NSImage
 
+  /// Lookups so far: finding an app and loading its icon reads the disk, and
+  /// rows look them up each time SwiftUI draws them.
+  private static var cache: [String: AppInfoLookup] = [:]
+
+  /// The app's name and icon, looked up once per bundle ID.
+  static func cached(bundleID: String) -> AppInfoLookup {
+    if let info = cache[bundleID] {
+      return info
+    }
+    let info = AppInfoLookup(bundleID: bundleID)
+    cache[bundleID] = info
+    return info
+  }
+
   init(bundleID: String) {
     if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
       name = FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")

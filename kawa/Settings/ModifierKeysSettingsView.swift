@@ -6,7 +6,7 @@ struct ModifierKeysSettingsView: View {
   @State private var actions = Preferences.modifierKeyActions
 
   var body: some View {
-    SettingsPage(width: 440) {
+    SettingsPage {
       HintText("Tap a modifier key on its own to switch input sources. Holding it or using it in a shortcut works as usual.")
         .padding(.bottom, 10)
 

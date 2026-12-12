@@ -3,7 +3,7 @@ import SwiftUI
 
 struct AboutSettingsView: View {
   var body: some View {
-    SettingsPage(width: 300) {
+    SettingsPage {
       VStack(spacing: 0) {
         Image(nsImage: NSApp.applicationIconImage)
           .resizable()

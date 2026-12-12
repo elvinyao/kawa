@@ -12,7 +12,7 @@ struct ShortcutsSettingsView: View {
   private let maxVisibleRows = 8
 
   var body: some View {
-    SettingsPage(width: 440) {
+    SettingsPage {
       if !hasShortcuts && !store.sources.isEmpty {
         quickStart
           .padding(.bottom, 12)
