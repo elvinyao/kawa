@@ -9,7 +9,7 @@ struct GeneralSettingsView: View {
   @StateObject private var loginItem = LoginItem()
 
   var body: some View {
-    SettingsPage(width: 320) {
+    SettingsPage {
       masterSwitch
 
       SectionDivider()

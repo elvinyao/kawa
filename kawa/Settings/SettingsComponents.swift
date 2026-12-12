@@ -1,16 +1,19 @@
 import SwiftUI
 
-/// Layout shared by all settings tabs: a fixed-width column with generous,
-/// even margins. The height follows the content so the window can fit it.
+/// Layout shared by all settings tabs: a column of the same width on every
+/// tab, with generous, even margins. Only the height follows the content, so
+/// switching tabs never changes the window's width.
 struct SettingsPage<Content: View>: View {
-  let width: CGFloat
   @ViewBuilder var content: Content
+
+  /// The width of every tab's content.
+  static var contentWidth: CGFloat { 440 }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       content
     }
-    .frame(width: width, alignment: .leading)
+    .frame(width: Self.contentWidth, alignment: .leading)
     .padding(.horizontal, 30)
     .padding(.top, 22)
     .padding(.bottom, 26)

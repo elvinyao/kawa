@@ -125,16 +125,29 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
   }
 }
 
-/// Toolbar-style tab controller that animates the window to the size of the
-/// selected tab's content.
+/// Toolbar-style tab controller that resizes the window to the selected tab's
+/// content. Every tab has the same width, so only the height changes.
+///
+/// Switching tabs hides the new page, animates the window to its height and
+/// then fades the page in, the way classic Mac settings windows do. The resize
+/// is the only animation, and it doesn't block the main thread: crossfading
+/// the pages while `setFrame(_:display:animate:)` resized the window made both
+/// pages lay out again on every frame and slide inside the changing window.
 private final class SettingsTabViewController: NSTabViewController {
   var onSelect: ((SettingsTab) -> Void)?
+
+  private static let resizeDuration: TimeInterval = 0.2
+  private static let revealDuration: TimeInterval = 0.12
+
+  /// Counts tab switches, so that a switch the user has already replaced with
+  /// another one doesn't reveal its page when its resize ends.
+  private var switchGeneration = 0
 
   override init(nibName: NSNib.Name?, bundle: Bundle?) {
     super.init(nibName: nibName, bundle: bundle)
     tabStyle = .toolbar
     canPropagateSelectedChildViewControllerTitle = false
-    transitionOptions = [.crossfade, .allowUserInteraction]
+    transitionOptions = [.allowUserInteraction]
   }
 
   @available(*, unavailable)
@@ -144,7 +157,7 @@ private final class SettingsTabViewController: NSTabViewController {
 
   override func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
     super.tabView(tabView, didSelect: tabViewItem)
-    fitWindowToSelectedTab(animated: view.window?.isVisible == true)
+    revealSelectedTab()
 
     if let identifier = tabViewItem?.identifier as? String, let tab = SettingsTab(rawValue: identifier) {
       onSelect?(tab)
@@ -157,26 +170,78 @@ private final class SettingsTabViewController: NSTabViewController {
     fitWindowToSelectedTab(animated: view.window?.isVisible == true)
   }
 
-  func fitWindowToSelectedTab(animated: Bool) {
-    guard let window = view.window, let content = selectedViewController else { return }
+  /// Resizes the window to the selected page while the page is hidden, then
+  /// fades the page in.
+  private func revealSelectedTab() {
+    switchGeneration += 1
+    guard let page = selectedViewController?.view else { return }
+    guard view.window?.isVisible == true, !Accessibility.reducesMotion else {
+      fitWindowToSelectedTab(animated: false)
+      return
+    }
 
+    let generation = switchGeneration
+    page.alphaValue = 0
+    fitWindowToSelectedTab(animated: true) { [weak self] in
+      guard let self, self.switchGeneration == generation else { return }
+      NSAnimationContext.runAnimationGroup { context in
+        context.duration = Self.revealDuration
+        page.animator().alphaValue = 1
+      }
+    }
+  }
+
+  /// Fits the window to the selected page. `completion` runs once the window
+  /// has its new size.
+  func fitWindowToSelectedTab(animated: Bool, completion: (() -> Void)? = nil) {
+    guard let window = view.window, let content = selectedViewController else {
+      completion?()
+      return
+    }
+    let animated = animated && !Accessibility.reducesMotion
+    if !animated {
+      // A page can still be hidden if the window closed while it was fading in.
+      content.view.alphaValue = 1
+    }
+    guard let frame = frame(fitting: content, in: window) else {
+      completion?()
+      return
+    }
+
+    guard animated else {
+      window.setFrame(frame, display: true)
+      completion?()
+      return
+    }
+
+    NSAnimationContext.runAnimationGroup { context in
+      context.duration = Self.resizeDuration
+      context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+      window.animator().setFrame(frame, display: true)
+    } completionHandler: {
+      completion?()
+    }
+  }
+
+  /// The window frame that fits `content`, keeping the title bar in place and
+  /// the window horizontally centered, or nil if the window already fits.
+  private func frame(fitting content: NSViewController, in window: NSWindow) -> NSRect? {
     var target = content.preferredContentSize
     if target.width < 1 || target.height < 1 {
       target = content.view.fittingSize
     }
-    guard target.width >= 1, target.height >= 1, let current = window.contentView?.frame.size else { return }
+    guard target.width >= 1, target.height >= 1, let current = window.contentView?.frame.size else { return nil }
 
     let deltaWidth = target.width - current.width
     let deltaHeight = target.height - current.height
-    guard abs(deltaWidth) >= 1 || abs(deltaHeight) >= 1 else { return }
+    guard abs(deltaWidth) >= 1 || abs(deltaHeight) >= 1 else { return nil }
 
-    // Keep the title bar in place and the window horizontally centered.
     var frame = window.frame
     frame.size.width += deltaWidth
     frame.size.height += deltaHeight
     frame.origin.x -= deltaWidth / 2
     frame.origin.y -= deltaHeight
-    window.setFrame(frame, display: true, animate: animated && !Accessibility.reducesMotion)
+    return frame
   }
 
   private var selectedViewController: NSViewController? {
