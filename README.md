@@ -67,7 +67,11 @@ macOS has a long-standing bug: when an app selects a CJKV input method with
 text field keeps using the previous one until the focus changes.
 
 Kawa works around this by moving focus to an invisible window and straight
-back. You can turn this off in Settings if it causes problems.
+back, which takes a fraction of a second. A key you press in that moment is
+passed on to the app afterwards if Kawa has Accessibility access, and is lost
+otherwise. Panels that close when they lose the focus, such as Spotlight,
+close when you switch to a CJKV input method while they are open. You can turn
+the workaround off in Settings if it causes problems.
 
 ## Development
 
