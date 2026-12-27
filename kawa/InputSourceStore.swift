@@ -81,8 +81,22 @@ final class InputSourceStore: NSObject, ObservableObject {
 /// The panel is non-activating: it takes keyboard focus while the other app
 /// stays active, so the menu bar and the app's windows don't change. Activating
 /// Kawa instead made the menu bar redraw, which looked like a flicker.
+///
+/// While the panel has focus, key presses arrive at Kawa instead of the app
+/// the user is typing in. They are kept from Kawa's own menu (⌘Q must not
+/// quit Kawa) and, where macOS allows it, passed on to that app once it has
+/// the focus back.
 final class FocusBouncer {
   private var isBouncing = false
+
+  /// Key presses and releases that arrived while the panel had the focus.
+  private var heldKeyEvents: [CGEvent] = []
+  private var isHolding = false
+  private var keyMonitor: Any?
+
+  /// How long after the bounce key presses are still passed on: some were
+  /// already on their way to Kawa when the focus went back.
+  private static let stragglerInterval: Duration = .milliseconds(30)
 
   private lazy var panel: NSPanel = {
     let panel = KeyablePanel(
@@ -105,21 +119,70 @@ final class FocusBouncer {
   }()
 
   func bounce() {
-    guard
-      !isBouncing,
-      NSWorkspace.shared.frontmostApplication != NSRunningApplication.current
-    else {
+    let target = NSWorkspace.shared.frontmostApplication
+    guard !isBouncing, target != NSRunningApplication.current else {
       return
     }
     isBouncing = true
 
+    startInterceptingKeys(for: target?.processIdentifier)
     panel.makeKeyAndOrderFront(nil)
 
     Task { [weak self] in
       try? await Task.sleep(for: .milliseconds(40))
-      self?.panel.orderOut(nil)
-      self?.isBouncing = false
+      guard let self else { return }
+      panel.orderOut(nil)
+      passOnHeldKeys(to: target?.processIdentifier)
+
+      try? await Task.sleep(for: Self.stragglerInterval)
+      stopInterceptingKeys()
+      isBouncing = false
     }
+  }
+
+  // MARK: Keys pressed during the bounce
+
+  /// Takes every key press that reaches Kawa while another app is active.
+  /// Kawa has nothing to do with them: its own windows only get key presses
+  /// while Kawa is active.
+  private func startInterceptingKeys(for target: pid_t?) {
+    isHolding = true
+    keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] event in
+      guard let self, !NSApp.isActive else { return event }
+      if let copy = event.cgEvent?.copy() {
+        if isHolding {
+          heldKeyEvents.append(copy)
+        } else {
+          Self.post(copy, to: target)
+        }
+      }
+      return nil
+    }
+  }
+
+  /// The app has the focus back: give it what was typed meanwhile, in order.
+  private func passOnHeldKeys(to target: pid_t?) {
+    isHolding = false
+    for event in heldKeyEvents {
+      Self.post(event, to: target)
+    }
+    heldKeyEvents = []
+  }
+
+  private func stopInterceptingKeys() {
+    if let keyMonitor {
+      NSEvent.removeMonitor(keyMonitor)
+    }
+    keyMonitor = nil
+  }
+
+  /// Sent to the app itself rather than to whoever has the focus, so a key
+  /// press can never come back to Kawa. macOS only lets apps with
+  /// Accessibility access send key presses; without it they are dropped,
+  /// like any key press that reaches a window that doesn't handle it.
+  private static func post(_ event: CGEvent, to target: pid_t?) {
+    guard let target, AXIsProcessTrusted() else { return }
+    event.postToPid(target)
   }
 
   private final class KeyablePanel: NSPanel {

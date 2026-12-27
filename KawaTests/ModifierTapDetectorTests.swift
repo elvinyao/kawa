@@ -13,8 +13,15 @@ import Testing
   private let control = NSEvent.ModifierFlags.control.rawValue | 0x01
   private let none: UInt = 0x100  // NX_NONCOALSESCEDMASK, always set
 
-  private func flags(_ keyCode: UInt16, _ flags: UInt, at time: TimeInterval) -> ModifierTapDetector.Event {
-    .flagsChanged(keyCode: keyCode, flags: flags, timestamp: time)
+  /// - Parameter lastKeyPress: When the system last saw a key go down; long
+  ///   ago unless a test says otherwise.
+  private func flags(
+    _ keyCode: UInt16,
+    _ flags: UInt,
+    at time: TimeInterval,
+    lastKeyPress: TimeInterval? = -100
+  ) -> ModifierTapDetector.Event {
+    .flagsChanged(keyCode: keyCode, flags: flags, timestamp: time, lastKeyPress: lastKeyPress)
   }
 
   @Test func quickTapIsRecognized() {
@@ -53,6 +60,40 @@ import Testing
     _ = detector.handle(flags(55, leftCommand, at: 0))
     _ = detector.handle(.other)
     #expect(detector.handle(flags(55, 0, at: 0.2)) == nil)
+  }
+
+  @Test func hotkeyIsNotATap() {
+    // ⌘Space: the system consumes the Space press, so no `.other` arrives.
+    // Only the time of the last key press tells that something was pressed.
+    var detector = ModifierTapDetector()
+    _ = detector.handle(flags(55, leftCommand, at: 10))
+    #expect(detector.handle(flags(55, 0, at: 10.15, lastKeyPress: 10.08)) == nil)
+  }
+
+  @Test func typingRightAfterATapKeepsTheTap() {
+    // The next key was already pressed when the release was handled.
+    var detector = ModifierTapDetector()
+    _ = detector.handle(flags(55, leftCommand, at: 10))
+    #expect(detector.handle(flags(55, 0, at: 10.15, lastKeyPress: 10.17)) == .leftCommand)
+  }
+
+  @Test func typingRightBeforeATapKeepsTheTap() {
+    var detector = ModifierTapDetector()
+    _ = detector.handle(flags(55, leftCommand, at: 10, lastKeyPress: 9.99))
+    #expect(detector.handle(flags(55, 0, at: 10.15, lastKeyPress: 9.99)) == .leftCommand)
+  }
+
+  @Test func modifierKeysOwnPressIsNotAKeyPress() {
+    // In case the system counts the modifier key itself as a key press.
+    var detector = ModifierTapDetector()
+    _ = detector.handle(flags(55, leftCommand, at: 10))
+    #expect(detector.handle(flags(55, 0, at: 10.15, lastKeyPress: 10.001)) == .leftCommand)
+  }
+
+  @Test func unknownLastKeyPressKeepsTheTap() {
+    var detector = ModifierTapDetector()
+    _ = detector.handle(flags(55, leftCommand, at: 10, lastKeyPress: nil))
+    #expect(detector.handle(flags(55, 0, at: 10.15, lastKeyPress: nil)) == .leftCommand)
   }
 
   @Test func modifierCombinationIsNotATap() {

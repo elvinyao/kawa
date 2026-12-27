@@ -67,7 +67,13 @@ nonisolated enum ModifierKey: String, CaseIterable, Identifiable {
 nonisolated struct ModifierTapDetector {
   enum Event {
     /// `flags` is the raw `NSEvent.modifierFlags` after the change.
-    case flagsChanged(keyCode: UInt16, flags: UInt, timestamp: TimeInterval)
+    ///
+    /// `lastKeyPress` is when the system last saw a key go down, on the
+    /// clock of `timestamp`, or `nil` if unknown. It covers key presses that
+    /// never arrive as `.other`: one that triggers a hotkey (⌘Space, ⌘Tab,
+    /// another app's global shortcut) is consumed before event monitors
+    /// see it.
+    case flagsChanged(keyCode: UInt16, flags: UInt, timestamp: TimeInterval, lastKeyPress: TimeInterval?)
     /// A key press, click or scroll.
     case other
   }
@@ -79,7 +85,7 @@ nonisolated struct ModifierTapDetector {
 
   /// Returns the tapped key when `event` completes a tap.
   mutating func handle(_ event: Event) -> ModifierKey? {
-    guard case let .flagsChanged(keyCode, flags, timestamp) = event else {
+    guard case let .flagsChanged(keyCode, flags, timestamp, lastKeyPress) = event else {
       pending = nil
       return nil
     }
@@ -105,11 +111,24 @@ nonisolated struct ModifierTapDetector {
       pending.key == key,
       heldKeys == 0,
       !holdsOtherModifiers,
-      timestamp - pending.timestamp <= maxTapDuration
+      timestamp - pending.timestamp <= maxTapDuration,
+      !Self.isKeyPress(lastKeyPress, between: pending.timestamp, and: timestamp)
     else {
       return nil
     }
     return key
+  }
+
+  /// Should the system count the modifier key's own press as a key press,
+  /// it lies this close to the start of the tap. No one presses a second
+  /// key that fast.
+  static let ownPressMargin: TimeInterval = 0.005
+
+  /// Whether a key went down while the modifier key was held. A key pressed
+  /// after the release doesn't count: typing right after a tap is normal.
+  private static func isKeyPress(_ time: TimeInterval?, between press: TimeInterval, and release: TimeInterval) -> Bool {
+    guard let time else { return false }
+    return time > press + ownPressMargin && time <= release
   }
 
   private static let allDeviceFlags = ModifierKey.allCases.reduce(0) { $0 | $1.deviceFlag }
@@ -191,10 +210,23 @@ final class ModifierTapMonitor {
 
   private func handle(_ event: NSEvent) {
     let input: ModifierTapDetector.Event = event.type == .flagsChanged
-      ? .flagsChanged(keyCode: event.keyCode, flags: event.modifierFlags.rawValue, timestamp: event.timestamp)
+      ? .flagsChanged(
+        keyCode: event.keyCode,
+        flags: event.modifierFlags.rawValue,
+        timestamp: event.timestamp,
+        lastKeyPress: Self.lastKeyPress
+      )
       : .other
     if let key = detector.handle(input), !isMenuOpen {
       onTap?(key)
     }
+  }
+
+  /// When the system last saw a key go down, in seconds since startup like
+  /// `NSEvent.timestamp`. Unlike the event monitors, the system also knows
+  /// of key presses consumed by a hotkey. Asking needs no permission.
+  private static var lastKeyPress: TimeInterval {
+    ProcessInfo.processInfo.systemUptime
+      - CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown)
   }
 }

@@ -20,7 +20,11 @@
   settings window had been opened
 * Fix shortcuts switching to the wrong input source when the list scrolled
 * Fix the settings window not opening on first launch
-* Restore reliable switching to CJKV input methods (can be turned off)
+* Restore reliable switching to CJKV input methods (can be turned off). Keys
+  pressed during the switch are passed on to the app when Kawa has
+  Accessibility access, and never reach Kawa's own menu
+* A modifier key used in a system or global shortcut, such as ⌘Space or
+  ⌘Tab, no longer counts as a tap
 * Redesigned settings window with Shortcuts, General and About tabs
 * Add a master switch to pause all shortcuts, and an option to hide the menu bar icon
 * Localize into Simplified and Traditional Chinese, Japanese, Korean, German,
